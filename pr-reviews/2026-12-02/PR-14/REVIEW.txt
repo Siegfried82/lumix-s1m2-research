@@ -1,0 +1,45 @@
+PR #14 核验报告 — 2026-12-02
+https://github.com/Siegfried82/lumix-s1m2-research/pull/14
+保存分支：pr/14-s1m2-v15
+被核验原始提交：8c16f24549f607c687044651993eecc233a8f5b6
+建议：先修正
+
+真实V1.5输入的容器基础事实重新吻合；配套工具存在依赖、CLI、边界校验和只读说明问题，建议修正后合并。
+
+核验发现
+[P2] USB工具依赖未提供的s5svc模块
+https://github.com/Siegfried82/lumix-s1m2-research/blob/8c16f24549f607c687044651993eecc233a8f5b6/analysis/s1m2_v15_tools/ptp.py#L22
+ptp.py及svc2370.py从相邻analysis/vendor导入s5svc，整个PR工作树不存在s5svc.py；dump9421.py又依赖ptp。所列可选包不能满足此依赖，干净检出无法启动三个USB工具。旧启动日志确认三者均ModuleNotFoundError，本轮再次核对依赖确实未随提交提供。
+建议：提供可分发且版本固定的依赖或明确可复现取得方法；把后端加载放在平台/参数检查后，并列明Windows适用范围。
+
+[P2] 文档中的服务子命令没有实现
+https://github.com/Siegfried82/lumix-s1m2-research/blob/8c16f24549f607c687044651993eecc233a8f5b6/analysis/s1m2_v15_tools/svc2370.py#L53
+main只把第一个参数转换为float超时，没有probe、window或--window参数解析。主报告158–159行和README46行的调用均会先抛ValueError。用拒绝所有设备调用的本地后端替身执行这三组参数，全部在设备调用前失败，实际设备调用次数0。
+建议：实现对应子命令或将说明收敛到已实现的参数；为帮助和错误参数提供离线可执行的检查。
+
+[P2] verify将载荷越出文件的保护项判为内部一致
+https://github.com/Siegfried82/lumix-s1m2-research/blob/8c16f24549f607c687044651993eecc233a8f5b6/analysis/s1m2_v15_tools/upd_tool.py#L123
+parse只做Python切片，不检查声明的载荷范围；verify跳过flags=3的摘要失败，且没有独立的范围约束。1KiB合成文件把保护项载荷指到EOF以外，只要外层CRC正确，仍返回0并声称internally consistent。无法验证保护项明文摘要不等于可以跳过可直接检查的文件结构。
+建议：先验证完整目录、项范围、声明长度、重叠及flags，再单独标注保护项摘要未验证；损坏结构必须非零退出。
+
+[P2] probe命令集合与README的只读承诺矛盾
+https://github.com/Siegfried82/lumix-s1m2-research/blob/8c16f24549f607c687044651993eecc233a8f5b6/analysis/s1m2_v15_tools/ptp.py#L200
+README37–38行明确声称不发送0x9422等命令，但cmd_probe的常量试验列表包含0x9422；cmd_one也不限制请求编号。这里只静态确认命令集合与承诺矛盾，未发送这些命令，也不将其副作用当成已证实事实。
+建议：让标为只读的执行入口按已核验允许列表运行，移除未分类探测项并准确说明通用命令入口的范围。
+
+
+检查结果（详细记录见 checks.json）
+真实V1.5固件文件核对：{"result": {"sha256": "800537aadcfd9a828ecdb06ea9beb7443c2a74d0e77a384cc290ee27f4a8c054", "bytes": 171867648, "entries": 62, "nonempty_entries": 58, "outer_crc_matches": true, "payloads_contiguous_to_eof": true, "plaintext_entries": 13, "plaintext_hash_matches": 13, "protected_entries": 49, "protected_raw_hash_matches": 0}}
+合成容器边界验证：{"result": "正常控制样本通过；越出文件的保护项也错误通过，确认缺陷"}
+服务CLI隔离复现：{"result": "3组文档参数均ValueError，设备调用0次"}
+同HEAD通用归档校验：{"result": "9038项公开归档摘要通过；作者所提archive mismatch在该HEAD未复现，复用已有准确日志"}
+
+未覆盖与保留限制
+flags=3有49项，密文原字节与目录摘要均不一致，仅说明受保护项摘要无法按密文字节直接重验；本次未恢复其明文。
+容器校验不证明相机接受自定义组件或证明更新认证被绕过。
+没有独立复验版本门更新、PTP返回和服务窗口的历史实机陈述；未连接设备。
+
+此提交仅追加核验记录，原PR代码与上述待修问题保持原状。
+核验期间未修改GitHub、未进行设备通信；发布报告是核验完成后的单独Git提交。
+检查摘要与选定输出随 checks.json 发布；完整本地证据、原始输入与二进制测试产物未随此提交发布。
+全部分支入口见 ../../INDEX.txt。

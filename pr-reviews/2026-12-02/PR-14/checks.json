@@ -1,0 +1,129 @@
+{
+  "pr": 14,
+  "reviewed_commit": "8c16f24549f607c687044651993eecc233a8f5b6",
+  "current_review_checks": [
+    {
+      "name": "真实V1.5固件文件核对",
+      "result": {
+        "sha256": "800537aadcfd9a828ecdb06ea9beb7443c2a74d0e77a384cc290ee27f4a8c054",
+        "bytes": 171867648,
+        "entries": 62,
+        "nonempty_entries": 58,
+        "outer_crc_matches": true,
+        "payloads_contiguous_to_eof": true,
+        "plaintext_entries": 13,
+        "plaintext_hash_matches": 13,
+        "protected_entries": 49,
+        "protected_raw_hash_matches": 0
+      }
+    },
+    {
+      "name": "合成容器边界验证",
+      "result": "正常控制样本通过；越出文件的保护项也错误通过，确认缺陷"
+    },
+    {
+      "name": "服务CLI隔离复现",
+      "result": "3组文档参数均ValueError，设备调用0次"
+    },
+    {
+      "name": "同HEAD通用归档校验",
+      "result": "9038项公开归档摘要通过；作者所提archive mismatch在该HEAD未复现，复用已有准确日志"
+    }
+  ],
+  "general_checks_reused_same_commit": {
+    "pr": 14,
+    "head_sha": "8c16f24549f607c687044651993eecc233a8f5b6",
+    "merge_base": "8f625cfabb31e8a71177b86e2b63a69c686de5e8",
+    "files": 6,
+    "diff_check_exit": 0,
+    "merge_preview_exit": 0,
+    "python_files": 4,
+    "python_syntax_failures": []
+  },
+  "new_isolated_checks": {
+    "pr14_container_bounds": [
+      {
+        "case": "valid",
+        "exit": 0,
+        "stdout": "[OK] outer crc32 0xe99994b5\n[OK] 00 test           flags=2 sha256(stored) match\nRESULT: package is internally consistent for a flags-aware updater\n",
+        "stderr": ""
+      },
+      {
+        "case": "out_of_bounds",
+        "exit": 0,
+        "stdout": "[OK] outer crc32 0x19a578d0\n[N/A] 00 test           flags=3 sha256(stored) store=ciphertext-hash-of-plaintext\nRESULT: package is internally consistent for a flags-aware updater\n",
+        "stderr": ""
+      }
+    ],
+    "pr14_service_argument_parsing_only": {
+      "cases": [
+        {
+          "args": [
+            "probe"
+          ],
+          "exception": "ValueError",
+          "message": "could not convert string to float: 'probe'"
+        },
+        {
+          "args": [
+            "window",
+            "0x8000000",
+            "0x40000",
+            "unused.bin"
+          ],
+          "exception": "ValueError",
+          "message": "could not convert string to float: 'window'"
+        },
+        {
+          "args": [
+            "--window",
+            "0x8000000",
+            "0x40000",
+            "unused.bin"
+          ],
+          "exception": "ValueError",
+          "message": "could not convert string to float: '--window'"
+        }
+      ],
+      "device_calls": 0
+    },
+    "pr14_dependency": {
+      "s5svc_files": []
+    },
+    "pr14_read_only_contract_static": {
+      "probe_opcodes": [
+        "0x9421",
+        "0x9421",
+        "0x9421",
+        "0x9420",
+        "0x9422",
+        "0x9430",
+        "0x9431",
+        "0x9432",
+        "0x9001",
+        "0x9002"
+      ],
+      "contains_0x9422_explicitly_excluded_by_readme": true,
+      "hardware_code_imported": false
+    },
+    "pr14_real_firmware_file_only": {
+      "sha256": "800537aadcfd9a828ecdb06ea9beb7443c2a74d0e77a384cc290ee27f4a8c054",
+      "bytes": 171867648,
+      "entries": 62,
+      "nonempty_entries": 58,
+      "outer_crc_matches": true,
+      "payloads_contiguous_to_eof": true,
+      "plaintext_entries": 13,
+      "plaintext_hash_matches": 13,
+      "protected_entries": 49,
+      "protected_raw_hash_matches": 0
+    }
+  },
+  "archive_check_reused_same_commit": {
+    "tree": "pr-14",
+    "exit": 0,
+    "checked": 9038,
+    "mismatches": []
+  },
+  "captured_output_note": "Any filenames in captured outputs identify the original local review context; checks are recorded here, but complete original input files and workspace artifacts are retained locally and are not published."
+}
