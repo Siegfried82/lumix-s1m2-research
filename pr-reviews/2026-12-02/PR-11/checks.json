@@ -1,0 +1,94 @@
+{
+  "pr": 11,
+  "reviewed_commit": "3362325de9e36e067f1826575f0fffde24ed98fd",
+  "current_review_checks": [
+    {
+      "name": "unit-tests",
+      "result": "9/9回归测试通过。",
+      "exit_code": 0
+    },
+    {
+      "name": "delivery",
+      "result": "10/10交付文件大小与SHA-256匹配。",
+      "exit_code": 0
+    },
+    {
+      "name": "缓存官方U-Boot输入与已重算报告复核",
+      "result": "两份实际输入完整SHA-256仍匹配；先前独立重算的两份报告均与提交JSON逐字段一致；本轮复用同输入、同源码的已完成全包扫描。"
+    },
+    {
+      "name": "同SHA旧归档核验",
+      "result": "既有8963份归档核验通过日志与两份U-Boot全量扫描记录已检查。"
+    }
+  ],
+  "general_checks_reused_same_commit": {
+    "pr": 11,
+    "head_sha": "3362325de9e36e067f1826575f0fffde24ed98fd",
+    "merge_base": "86cb4e819f2fb86b6e4a83d168853be40acf1dc6",
+    "files": 11,
+    "diff_check_exit": 0,
+    "merge_preview_exit": 0,
+    "python_files": 4,
+    "python_syntax_failures": []
+  },
+  "recheck_results": [
+    {
+      "name": "unit-tests",
+      "command": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "test_audit"
+      ],
+      "cwd": "pr-11/analysis/s5m2_boot_consumer_audit_20261014",
+      "exit_code": 0,
+      "log": "review-final/pr-11-checks/unit-tests.log",
+      "tail": "tTests) ... ok\ntest_positive_scanners (test_audit.AuditTests) ... ok\ntest_real_tar_and_hash_rejection (test_audit.AuditTests) ... ok\ntest_safety_and_diff (test_audit.AuditTests) ... ok\ntest_vendor_positive_and_negative (test_audit.AuditTests) ... ok\ntest_word_boundaries (test_audit.AuditTests) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.006s\n\nOK\n"
+    },
+    {
+      "name": "delivery",
+      "command": [
+        "python3",
+        "-B",
+        "verify_delivery.py"
+      ],
+      "cwd": "pr-11/analysis/s5m2_boot_consumer_audit_20261014",
+      "exit_code": 0,
+      "log": "review-final/pr-11-checks/delivery.log",
+      "tail": "{\"delivery_files_verified\": 10, \"all_exact\": true}\n"
+    }
+  ],
+  "source_cache_identity": [
+    {
+      "filename": "S5M2_Ver1_uboot.tar.gz",
+      "cached_bytes": 18797603,
+      "cached_sha256": "e7d301fb8b2cc509d7d5d42b53c13a61e6c21d5792804b314927b2f6cd2b40d3",
+      "expected_sha256": "e7d301fb8b2cc509d7d5d42b53c13a61e6c21d5792804b314927b2f6cd2b40d3",
+      "recomputed_keys": [
+        "filename",
+        "source_url",
+        "bytes",
+        "sha256",
+        "source_model_label"
+      ],
+      "recomputed_matches_submitted": true
+    },
+    {
+      "filename": "S5M2_Ver2_uboot.tar.gz",
+      "cached_bytes": 18794907,
+      "cached_sha256": "c27cf53af6d8e3a18af0455fe7841c8db955bb58c5943ef94a3a6632439ad692",
+      "expected_sha256": "c27cf53af6d8e3a18af0455fe7841c8db955bb58c5943ef94a3a6632439ad692",
+      "recomputed_keys": [
+        "filename",
+        "source_url",
+        "bytes",
+        "sha256",
+        "source_model_label"
+      ],
+      "recomputed_matches_submitted": true
+    }
+  ],
+  "captured_output_note": "Any filenames in captured outputs identify the original local review context; checks are recorded here, but complete original input files and workspace artifacts are retained locally and are not published."
+}

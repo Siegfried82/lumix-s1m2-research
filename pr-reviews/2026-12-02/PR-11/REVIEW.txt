@@ -1,0 +1,26 @@
+PR #11 核验报告 — 2026-12-02
+https://github.com/Siegfried82/lumix-s1m2-research/pull/11
+保存分支：pr/11-s5m2-boot-consumer
+被核验原始提交：3362325de9e36e067f1826575f0fffde24ed98fd
+建议：可合并，保留部分源码包未重扫的限制
+
+9项离线测试与10项交付摘要重新通过；两份官方U-Boot输入和已独立重算报告均匹配，未发现实质代码缺陷。
+
+核验发现
+在已核验范围内未发现阻止合并的实质缺陷。
+
+检查结果（详细记录见 checks.json）
+unit-tests：{"result": "9/9回归测试通过。", "exit_code": 0}
+delivery：{"result": "10/10交付文件大小与SHA-256匹配。", "exit_code": 0}
+缓存官方U-Boot输入与已重算报告复核：{"result": "两份实际输入完整SHA-256仍匹配；先前独立重算的两份报告均与提交JSON逐字段一致；本轮复用同输入、同源码的已完成全包扫描。"}
+同SHA旧归档核验：{"result": "既有8963份归档核验通过日志与两份U-Boot全量扫描记录已检查。"}
+
+未覆盖与保留限制
+{"path": "analysis/s5m2_boot_consumer_audit_20261014/README.md", "line": 15, "detail": "两份Linux包与两份FreeRTOS包本次未取得，四包的全量扫描结论只完成提交记录内部一致性核对。"}
+{"path": "analysis/s5m2_boot_consumer_audit_20261014/README.md", "line": 9, "detail": "官方Ver1/Ver2源码分发标签没有与S5M2 V3.1精确构建闭合；源代码配置不能证明实际机身映射。"}
+{"path": "analysis/s5m2_boot_consumer_audit_20261014/README.md", "line": 36, "detail": "函数范围和调用为词法候选，不是编译、运行、完整调用图或现代UPD认证/解码消费者。"}
+
+此提交仅追加核验记录，原PR代码与上述待修问题保持原状。
+核验期间未修改GitHub、未进行设备通信；发布报告是核验完成后的单独Git提交。
+检查摘要与选定输出随 checks.json 发布；完整本地证据、原始输入与二进制测试产物未随此提交发布。
+全部分支入口见 ../../INDEX.txt。

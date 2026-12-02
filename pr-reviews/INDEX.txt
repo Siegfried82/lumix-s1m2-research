@@ -1,0 +1,54 @@
+PR 分支与核验索引 — 2026-12-02
+
+每个PR保存在本仓库一个独立pr/...分支；该分支在原贡献提交后追加核验记录。
+本索引中的提交SHA是被核验的原始PR提交，不是追加报告后的分支HEAD。
+核验结论适用于下列固定提交；原作者后续提交需单独同步、核验。
+本次整理没有合并至main；PR源码未修正，待修问题仍列在各报告中。
+
+PR #7 — 先修正
+分支：pr/7-exfat
+被核验提交：8bd9c52e6927e4e88ce91c18aceb4f7a259820d7
+超时分支丢失原退出码；“未触发”被写成“漏洞不存在”。缺原始卡捕获和完整KASAN日志。
+报告：https://github.com/Siegfried82/lumix-s1m2-research/blob/pr/7-exfat/pr-reviews/2026-12-02/PR-07/REVIEW.txt
+
+PR #8 — 先修正
+分支：pr/8-functionfs
+被核验提交：f778398d9093f06aad93f32d70faf160514292f6
+提交数据可重计数；文档命令进错模式，细扫总数应为8194，230稳定点中含1个正常基线。
+报告：https://github.com/Siegfried82/lumix-s1m2-research/blob/pr/8-functionfs/pr-reviews/2026-12-02/PR-08/REVIEW.txt
+
+PR #9 — 可合并为文档索引
+分支：pr/9-s5-s5m2-gap-audit
+被核验提交：b599d1b99a6f8e0b0cb866f243eb05c67ffdfeae
+18项文档及Git blob身份核算通过；历史实验未重做。
+报告：https://github.com/Siegfried82/lumix-s1m2-research/blob/pr/9-s5-s5m2-gap-audit/pr-reviews/2026-12-02/PR-09/REVIEW.txt
+
+PR #10 — 可合并，保留原始输入未重放的限制
+分支：pr/10-s5m2-offline-baseline
+被核验提交：c388d5d4d6c344b26f707b3fa66f84aa1b43e629
+23项离线测试、19项交付摘要通过；真实V3.1输入与历史实验未完整重放。
+报告：https://github.com/Siegfried82/lumix-s1m2-research/blob/pr/10-s5m2-offline-baseline/pr-reviews/2026-12-02/PR-10/REVIEW.txt
+
+PR #11 — 可合并，保留部分源码包未重扫的限制
+分支：pr/11-s5m2-boot-consumer
+被核验提交：3362325de9e36e067f1826575f0fffde24ed98fd
+9项测试、10项交付摘要通过；两份U-Boot已完成全包复扫的结果与当前输入/源码吻合；另四包未独立重扫。
+报告：https://github.com/Siegfried82/lumix-s1m2-research/blob/pr/11-s5m2-boot-consumer/pr-reviews/2026-12-02/PR-11/REVIEW.txt
+
+PR #12 — 先修正
+分支：pr/12-s5m2-corpus-audit
+被核验提交：0e9e45c54a6cadf9095a612fe03d34839ef638ff
+28项单测通过；README修改未同步公开摘要，交付核验错误依赖路径顺序。41份实际交付内容摘要均匹配。
+报告：https://github.com/Siegfried82/lumix-s1m2-research/blob/pr/12-s5m2-corpus-audit/pr-reviews/2026-12-02/PR-12/REVIEW.txt
+
+PR #13 — 先修正
+分支：pr/13-service-usb-probe
+被核验提交：b1d36f5dfa8c0e78a13730be9660520f3c2aa2e7
+原始selftest经本地mock通过；短回复误作完整块，非整块导出超量且游标可能回绕。
+报告：https://github.com/Siegfried82/lumix-s1m2-research/blob/pr/13-service-usb-probe/pr-reviews/2026-12-02/PR-13/REVIEW.txt
+
+PR #14 — 先修正
+分支：pr/14-s1m2-v15
+被核验提交：8c16f24549f607c687044651993eecc233a8f5b6
+真实V1.5容器基础结构吻合，9038项通用归档通过；缺依赖、CLI不符、verify漏检文件范围、probe与只读承诺矛盾。
+报告：https://github.com/Siegfried82/lumix-s1m2-research/blob/pr/14-s1m2-v15/pr-reviews/2026-12-02/PR-14/REVIEW.txt
