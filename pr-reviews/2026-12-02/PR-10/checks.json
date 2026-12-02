@@ -1,0 +1,60 @@
+{
+  "pr": 10,
+  "reviewed_commit": "c388d5d4d6c344b26f707b3fa66f84aa1b43e629",
+  "current_review_checks": [
+    {
+      "name": "unit-tests",
+      "result": "23/23回归测试通过；仅合成容器与公开AES已知答案，不运行真实密钥候选试验。",
+      "exit_code": 0
+    },
+    {
+      "name": "delivery",
+      "result": "19/19交付文件大小与SHA-256匹配。",
+      "exit_code": 0
+    },
+    {
+      "name": "复核同SHA旧审查",
+      "result": "既有8963份归档核验通过日志、54条目录/提取记录及提交日志一致性结果完整；本轮未扩大重跑。"
+    }
+  ],
+  "general_checks_reused_same_commit": {
+    "pr": 10,
+    "head_sha": "c388d5d4d6c344b26f707b3fa66f84aa1b43e629",
+    "merge_base": "86cb4e819f2fb86b6e4a83d168853be40acf1dc6",
+    "files": 20,
+    "diff_check_exit": 0,
+    "merge_preview_exit": 0,
+    "python_files": 5,
+    "python_syntax_failures": []
+  },
+  "recheck_results": [
+    {
+      "name": "unit-tests",
+      "command": [
+        "reviews/audit-venv/bin/python",
+        "-B",
+        "-m",
+        "unittest",
+        "-v",
+        "test_baseline"
+      ],
+      "cwd": "pr-10/analysis/s5m2_offline_baseline_20261014",
+      "exit_code": 0,
+      "log": "review-final/pr-10-checks/unit-tests.log",
+      "tail": "baseline.UPDTests) ... ok\ntest_truncated_directory_rejected (test_baseline.UPDTests) ... ok\ntest_truncated_header_rejected (test_baseline.UPDTests) ... ok\ntest_wrong_profile_stops_real_replay (test_baseline.UPDTests) ... ok\ntest_zero_size_digest_is_actual_empty_digest (test_baseline.UPDTests) ... ok\n\n----------------------------------------------------------------------\nRan 23 tests in 0.035s\n\nOK\n"
+    },
+    {
+      "name": "delivery",
+      "command": [
+        "python3",
+        "-B",
+        "verify_delivery.py"
+      ],
+      "cwd": "pr-10/analysis/s5m2_offline_baseline_20261014",
+      "exit_code": 0,
+      "log": "review-final/pr-10-checks/delivery.log",
+      "tail": "{\"delivery_files_verified\": 19, \"all_exact\": true}\n"
+    }
+  ],
+  "captured_output_note": "Any filenames in captured outputs identify the original local review context; checks are recorded here, but complete original input files and workspace artifacts are retained locally and are not published."
+}

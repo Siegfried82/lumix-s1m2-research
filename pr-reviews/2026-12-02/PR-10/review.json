@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "repository": "Siegfried82/lumix-s1m2-research",
+  "pr": 10,
+  "pr_url": "https://github.com/Siegfried82/lumix-s1m2-research/pull/10",
+  "saved_branch": "pr/10-s5m2-offline-baseline",
+  "reviewed_commit": "c388d5d4d6c344b26f707b3fa66f84aa1b43e629",
+  "reviewed_at_utc": "2026-12-02T15:16:27.092312+00:00",
+  "recommended_action": "可合并，保留原始输入未重放的限制",
+  "summary": "23项离线回归测试与19项交付摘要重新通过，未发现实质代码缺陷；真实S5M2 V3.1输入的全量重放仍未独立复现。",
+  "findings": [],
+  "checks": [
+    {
+      "name": "unit-tests",
+      "result": "23/23回归测试通过；仅合成容器与公开AES已知答案，不运行真实密钥候选试验。",
+      "exit_code": 0
+    },
+    {
+      "name": "delivery",
+      "result": "19/19交付文件大小与SHA-256匹配。",
+      "exit_code": 0
+    },
+    {
+      "name": "复核同SHA旧审查",
+      "result": "既有8963份归档核验通过日志、54条目录/提取记录及提交日志一致性结果完整；本轮未扩大重跑。"
+    }
+  ],
+  "limitations": [
+    {
+      "path": "analysis/s5m2_offline_baseline_20261014/README.md",
+      "line": 13,
+      "detail": "本审查没有取得指定S5m2_V31.zip/BIN；原始CRC、54项真实payload及提取输出未重新计算。"
+    },
+    {
+      "path": "analysis/s5m2_offline_baseline_20261014/README.md",
+      "line": 75,
+      "detail": "5044候选、25220次真实试验本轮只核对归档记录，未独立执行；阴性不可推广到其他算法、参数、组件或密钥。"
+    },
+    {
+      "path": "analysis/s5m2_offline_baseline_20261014/README.md",
+      "line": 77,
+      "detail": "目录摘要覆盖明文、尾字段为IV与AES算法均未被证实；未声称恢复明文。"
+    }
+  ],
+  "evidence_record": "checks.json",
+  "provenance": {
+    "original_local_review_sha256": "84c1a33721cb66eb8ce24d9461db62ceb7a9584df6e6735dd9dd0ebfe1839dd8",
+    "original_local_review_retained": true,
+    "published_evidence": "checks.json contains portable result records and selected captured outputs; full local workspaces and test inputs are not included.",
+    "publication_change": "Report files only; no changes to contributed source code.",
+    "remote_unmodified_during_review": true,
+    "device_io_during_review": false,
+    "review_is_a_fixed_commit_snapshot": true
+  }
+}
