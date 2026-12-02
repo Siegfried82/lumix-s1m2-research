@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "repository": "Siegfried82/lumix-s1m2-research",
+  "pr": 8,
+  "pr_url": "https://github.com/Siegfried82/lumix-s1m2-research/pull/8",
+  "saved_branch": "pr/8-functionfs",
+  "reviewed_commit": "f778398d9093f06aad93f32d70faf160514292f6",
+  "reviewed_at_utc": "2026-12-02T15:19:54.614502+00:00",
+  "recommended_action": "先修正",
+  "summary": "提交数据内部统计可以重算；复现命令与计数说明需修正后合并。",
+  "findings": [
+    {
+      "id": "PR8-1",
+      "priority": "P2",
+      "title": "公布的粗扫和细扫命令均不能进入对应模式",
+      "file": "docs/S1M2-ffs-越界读实机验证-中文.md",
+      "start": 59,
+      "end": 61,
+      "source_url": "https://github.com/Siegfried82/lumix-s1m2-research/blob/f778398d9093f06aad93f32d70faf160514292f6/docs/S1M2-ffs-越界读实机验证-中文.md#L59",
+      "description": "ffs_probe.c:37–41实际采用位置参数：无参数时full/fine都为0，最后只访问7个预设点；--fine被atoi当作timeout=0，仍然不进入fine分支。第74行固定输出ffs_leak.csv，也不会生成说明声称的fine_*.csv。已将原参数解析行编译成无USB依赖的小程序，确认两种文档调用均不选择声明模式。",
+      "suggested_fix": "统一参数解析、帮助、编译include路径和说明；明确粗扫/细扫模式、范围与实际输出文件，拒绝无效参数。",
+      "reproduction": null,
+      "scope": null,
+      "evidence": "checks.json"
+    },
+    {
+      "id": "PR8-2",
+      "priority": "P3",
+      "title": "细扫行数及越界点数量口径与提交数据不一致",
+      "file": "docs/S1M2-ffs-越界读实机验证-中文.md",
+      "start": 27,
+      "end": 35,
+      "source_url": "https://github.com/Siegfried82/lumix-s1m2-research/blob/f778398d9093f06aad93f32d70faf160514292f6/docs/S1M2-ffs-越界读实机验证-中文.md#L27",
+      "description": "五份fine CSV实际行数为256+256+256+1537+5889=8194，且8194个索引无重复，非说明的8044。粗扫成功且双读稳定的230项含正常基线wIndex=0，所以非零索引的越界候选为229，不能把全部230项都标为泄露点。细扫成功项均在0x100网格上，数据支持有限采样行为，不能证明任意读取或完整内存语义。",
+      "suggested_fix": "明确统计范围，修正8044为8194或给出排除行规则；将基线与非零候选分开计数，同步摘要与表格。",
+      "reproduction": null,
+      "scope": null,
+      "evidence": "checks.json"
+    }
+  ],
+  "checks": [
+    {
+      "name": "提交数据独立重计数",
+      "result": "256个粗扫点，230个稳定成功点含1个基线；8194个细扫点；无网格外成功值"
+    },
+    {
+      "name": "参数解析隔离编译",
+      "result": "通过编译；确认错误模式和timeout=0，未链接或调用USB"
+    },
+    {
+      "name": "已有通用归档核验",
+      "result": "同HEAD的535项归档及3项通用测试通过；复用旧结果"
+    }
+  ],
+  "limitations": [
+    "只重算作者提交的日志/CSV，不能独立证明其采集机身、时间、固件版本或运行时数据语义。",
+    "未发送任何设备请求；源码与观察的因果关系仍需对应部署版本和原始采集证据。",
+    "git diff --check 的现有非零结果是格式问题，不与数据或功能缺陷混为一谈。"
+  ],
+  "evidence_record": "checks.json",
+  "provenance": {
+    "original_local_review_sha256": "7c2a7103754640522f26ea69e40e288f7edb4b2d77c917c0f9021d2618271423",
+    "original_local_review_retained": true,
+    "published_evidence": "checks.json contains portable result records and selected captured outputs; full local workspaces and test inputs are not included.",
+    "publication_change": "Report files only; no changes to contributed source code.",
+    "remote_unmodified_during_review": true,
+    "device_io_during_review": false,
+    "review_is_a_fixed_commit_snapshot": true
+  }
+}

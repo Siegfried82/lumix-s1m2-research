@@ -1,0 +1,94 @@
+{
+  "pr": 8,
+  "reviewed_commit": "f778398d9093f06aad93f32d70faf160514292f6",
+  "current_review_checks": [
+    {
+      "name": "提交数据独立重计数",
+      "result": "256个粗扫点，230个稳定成功点含1个基线；8194个细扫点；无网格外成功值"
+    },
+    {
+      "name": "参数解析隔离编译",
+      "result": "通过编译；确认错误模式和timeout=0，未链接或调用USB"
+    },
+    {
+      "name": "已有通用归档核验",
+      "result": "同HEAD的535项归档及3项通用测试通过；复用旧结果"
+    }
+  ],
+  "general_checks_reused_same_commit": {
+    "pr": 8,
+    "head_sha": "f778398d9093f06aad93f32d70faf160514292f6",
+    "merge_base": "acf9f9a1414b6f1f14861bbba012ef180e1b40b6",
+    "files": 17,
+    "diff_check_exit": 2,
+    "merge_preview_exit": 0,
+    "python_files": 0,
+    "python_syntax_failures": []
+  },
+  "new_isolated_checks": {
+    "pr8_submitted_data": {
+      "coarse_rows": 256,
+      "stable_successful_rows": 230,
+      "stable_nonzero_index_rows": 229,
+      "fine_rows": 8194,
+      "fine_unique_indices": 8194,
+      "fine_rows_by_file": {
+        "fine_confirm1.csv": 256,
+        "fine_confirm2.csv": 256,
+        "fine_obj_tail.csv": 256,
+        "fine_omo.csv": 1537,
+        "fine_pattern78.csv": 5889
+      },
+      "fine_successes_off_grid": 0
+    },
+    "pr8_argument_parsing_only": {
+      "compile": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "cases": [
+        {
+          "args": [],
+          "exit": 0,
+          "stdout": "timeout=500 full=0 fine=0 start=0 end=0\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "--fine"
+          ],
+          "exit": 0,
+          "stdout": "timeout=0 full=0 fine=0 start=0 end=0\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "500",
+            "full"
+          ],
+          "exit": 0,
+          "stdout": "timeout=500 full=1 fine=0 start=0 end=0\n",
+          "stderr": ""
+        },
+        {
+          "args": [
+            "500",
+            "fine",
+            "0000",
+            "00ff"
+          ],
+          "exit": 0,
+          "stdout": "timeout=500 full=0 fine=1 start=0 end=255\n",
+          "stderr": ""
+        }
+      ]
+    }
+  },
+  "archive_check_reused_same_commit": {
+    "pr": 8,
+    "exit": 0,
+    "output": "[TEST] Creating synthetic memory dump slice with S1M2 structures...\n[PASS] Dump parser correctly extracted shared memory table and RAW frame markers.\nPASS: 535 original experiment files match public SHA-256\nPASS: dump synthetic test, real PTP property samples\nFirmware round-trip requires separately obtained S1m2_V14.bin and extracted components.\nNo device functionality is claimed by these tests.\n...\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nOK\n"
+  },
+  "captured_output_note": "Any filenames in captured outputs identify the original local review context; checks are recorded here, but complete original input files and workspace artifacts are retained locally and are not published."
+}
