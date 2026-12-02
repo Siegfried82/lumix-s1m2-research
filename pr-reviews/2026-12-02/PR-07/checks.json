@@ -1,0 +1,41 @@
+{
+  "pr": 7,
+  "reviewed_commit": "8bd9c52e6927e4e88ce91c18aceb4f7a259820d7",
+  "current_review_checks": [
+    {
+      "name": "超时分支隔离复现",
+      "result": "确认缺陷"
+    },
+    {
+      "name": "已有通用归档核验",
+      "result": "同一HEAD的535项原始归档摘要及3项通用测试通过记录已核对；本轮复用"
+    },
+    {
+      "name": "语法/合并预览",
+      "result": "5个Python源码语法通过，单独对当前main合并预览通过；复用精确SHA记录"
+    }
+  ],
+  "general_checks_reused_same_commit": {
+    "pr": 7,
+    "head_sha": "8bd9c52e6927e4e88ce91c18aceb4f7a259820d7",
+    "merge_base": "acf9f9a1414b6f1f14861bbba012ef180e1b40b6",
+    "files": 16,
+    "diff_check_exit": 0,
+    "merge_preview_exit": 0,
+    "python_files": 5,
+    "python_syntax_failures": []
+  },
+  "new_isolated_checks": {
+    "pr7_harness_exit_status": {
+      "exit": 0,
+      "stdout": "classification=NOBOOT(rc=0)\ncalls=2 captured_rc=0\n",
+      "stderr": ""
+    }
+  },
+  "archive_check_reused_same_commit": {
+    "pr": 7,
+    "exit": 0,
+    "output": "[TEST] Creating synthetic memory dump slice with S1M2 structures...\n[PASS] Dump parser correctly extracted shared memory table and RAW frame markers.\nPASS: 535 original experiment files match public SHA-256\nPASS: dump synthetic test, real PTP property samples\nFirmware round-trip requires separately obtained S1m2_V14.bin and extracted components.\nNo device functionality is claimed by these tests.\n...\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nOK\n"
+  },
+  "captured_output_note": "Any filenames in captured outputs identify the original local review context; checks are recorded here, but complete original input files and workspace artifacts are retained locally and are not published."
+}
