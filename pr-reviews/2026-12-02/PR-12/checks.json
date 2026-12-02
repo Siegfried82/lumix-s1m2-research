@@ -1,0 +1,251 @@
+{
+  "pr": 12,
+  "reviewed_commit": "0e9e45c54a6cadf9095a612fe03d34839ef638ff",
+  "current_review_checks": [
+    {
+      "name": "unit-tests",
+      "exit": 0,
+      "tail": "... /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/zipfile.py:1505: UserWarning: Duplicate name: 'S5m2_V11.bin'\n  return self._open_to_write(zinfo, force_zip64=force_zip64)\nok\ntest_zip_payload_dedup_and_profile_guard (test_corpus.InventoryTests) ... ok\ntest_bad_payload_range (test_corpus.ParserTests) ... ok\ntest_constant_controls (test_corpus.ParserTests) ... ok\ntest_count_and_truncation (test_corpus.ParserTests) ... ok\ntest_crc_rejected (test_corpus.ParserTests) ... ok\ntest_declared_length_rejected (test_corpus.ParserTests) ... ok\ntest_duplicate_names_and_empty (test_corpus.ParserTests) ... ok\ntest_header_size_rejected (test_corpus.ParserTests) ... ok\ntest_inner_magic_rejected (test_corpus.ParserTests) ... ok\ntest_invalid_name (test_corpus.ParserTests) ... ok\ntest_magic_rejected (test_corpus.ParserTests) ... ok\ntest_offset_positive_and_legacy_negative (test_corpus.ParserTests) ... ok\ntest_overlap (test_corpus.ParserTests) ... ok\ntest_profile_rejection (test_corpus.ParserTests) ... ok\ntest_revision_selector_rejected (test_corpus.ParserTests) ... ok\ntest_tail_preserved_32_bytes (test_corpus.ParserTests) ... ok\ntest_target_not_used_for_file_range (test_corpus.ParserTests) ... ok\ntest_unknown_flags (test_corpus.ParserTests) ... ok\n\n----------------------------------------------------------------------\nRan 28 tests in 0.060s\n\nOK\n"
+    },
+    {
+      "name": "delivery",
+      "exit": 1,
+      "tail": "Traceback (most recent call last):\n  File \"pr-12/analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py\", line 30, in <module>\n    if __name__==\"__main__\":main()\n  File \"pr-12/analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py\", line 24, in main\n    raise ValueError(\"Delivery file set differs\")\nValueError: Delivery file set differs\n"
+    },
+    {
+      "name": "public-archive",
+      "exit": 1,
+      "tail": "Archive mismatch: README.md\n"
+    }
+  ],
+  "general_checks_reused_same_commit": {
+    "pr": 12,
+    "head_sha": "0e9e45c54a6cadf9095a612fe03d34839ef638ff",
+    "merge_base": "86cb4e819f2fb86b6e4a83d168853be40acf1dc6",
+    "files": 44,
+    "diff_check_exit": 2,
+    "merge_preview_exit": 0,
+    "python_files": 9,
+    "python_syntax_failures": []
+  },
+  "recheck_results": {
+    "head": "0e9e45c54a6cadf9095a612fe03d34839ef638ff",
+    "tests": [
+      {
+        "name": "unit-tests",
+        "command": [
+          "python3",
+          "-X",
+          "utf8",
+          "-m",
+          "unittest",
+          "-v",
+          "test_corpus"
+        ],
+        "exit": 0,
+        "log": "review-final/pr-12/unit-tests.log",
+        "tail": "... /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/zipfile.py:1505: UserWarning: Duplicate name: 'S5m2_V11.bin'\n  return self._open_to_write(zinfo, force_zip64=force_zip64)\nok\ntest_zip_payload_dedup_and_profile_guard (test_corpus.InventoryTests) ... ok\ntest_bad_payload_range (test_corpus.ParserTests) ... ok\ntest_constant_controls (test_corpus.ParserTests) ... ok\ntest_count_and_truncation (test_corpus.ParserTests) ... ok\ntest_crc_rejected (test_corpus.ParserTests) ... ok\ntest_declared_length_rejected (test_corpus.ParserTests) ... ok\ntest_duplicate_names_and_empty (test_corpus.ParserTests) ... ok\ntest_header_size_rejected (test_corpus.ParserTests) ... ok\ntest_inner_magic_rejected (test_corpus.ParserTests) ... ok\ntest_invalid_name (test_corpus.ParserTests) ... ok\ntest_magic_rejected (test_corpus.ParserTests) ... ok\ntest_offset_positive_and_legacy_negative (test_corpus.ParserTests) ... ok\ntest_overlap (test_corpus.ParserTests) ... ok\ntest_profile_rejection (test_corpus.ParserTests) ... ok\ntest_revision_selector_rejected (test_corpus.ParserTests) ... ok\ntest_tail_preserved_32_bytes (test_corpus.ParserTests) ... ok\ntest_target_not_used_for_file_range (test_corpus.ParserTests) ... ok\ntest_unknown_flags (test_corpus.ParserTests) ... ok\n\n----------------------------------------------------------------------\nRan 28 tests in 0.060s\n\nOK\n"
+      },
+      {
+        "name": "delivery",
+        "command": [
+          "python3",
+          "pr-12/analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py"
+        ],
+        "exit": 1,
+        "log": "review-final/pr-12/delivery.log",
+        "tail": "Traceback (most recent call last):\n  File \"pr-12/analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py\", line 30, in <module>\n    if __name__==\"__main__\":main()\n  File \"pr-12/analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py\", line 24, in main\n    raise ValueError(\"Delivery file set differs\")\nValueError: Delivery file set differs\n"
+      },
+      {
+        "name": "public-archive",
+        "command": [
+          "python3",
+          "pr-12/evidence/verify_public.py"
+        ],
+        "exit": 1,
+        "log": "review-final/pr-12/public-archive.log",
+        "tail": "Archive mismatch: README.md\n"
+      }
+    ],
+    "delivery_independent": {
+      "file_count": 41,
+      "set_equal": true,
+      "unique_expected": true,
+      "all_bytes_and_hashes_match": true,
+      "order_equal": false,
+      "first_mismatch": {
+        "index": 2,
+        "manifest": "corpus_audit.py",
+        "posix": "README.md"
+      }
+    },
+    "readme_attribution": [
+      {
+        "rev": "86cb4e819f2fb86b6e4a83d168853be40acf1dc6",
+        "expected": "207c56778a492c7269c1eeeb054398cfc2430c0164e09e84a8a0b7e8d2adf389",
+        "actual": "207c56778a492c7269c1eeeb054398cfc2430c0164e09e84a8a0b7e8d2adf389",
+        "matches": true
+      },
+      {
+        "rev": "HEAD",
+        "expected": "207c56778a492c7269c1eeeb054398cfc2430c0164e09e84a8a0b7e8d2adf389",
+        "actual": "a89929736ccf2938dd33d48e769f030fc6537a0da1359ce2a7fd29a77a546143",
+        "matches": false
+      },
+      {
+        "rev": "8f625cfabb31e8a71177b86e2b63a69c686de5e8",
+        "expected": "fa01f9a773a3720a03043ab43a2073e31a177dade24296f70ae2a35109750984",
+        "actual": "fa01f9a773a3720a03043ab43a2073e31a177dade24296f70ae2a35109750984",
+        "matches": true
+      }
+    ],
+    "tracked_status": ""
+  },
+  "public_evidence": {
+    "scope": "Public evidence integrity and internal consistency, not raw firmware replay",
+    "delivery_files_exact": 41,
+    "images": 10,
+    "directory_rows": 542,
+    "flags_counts": {
+      "2": 137,
+      "3": 405
+    },
+    "flags2_constant_counts": {
+      "empty": 40,
+      "all_00": 78,
+      "all_ff": 19
+    },
+    "inventory_assets": 25,
+    "inventory_kinds": {
+      ".bin": 13,
+      ".zip": 12
+    },
+    "comparisons": [
+      {
+        "left": "S5M2_V11",
+        "right": "S5M2_V20",
+        "common": 46,
+        "special_group": 21,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V20",
+        "right": "S5M2_V22",
+        "common": 49,
+        "special_group": 24,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V22",
+        "right": "S5M2_V31",
+        "common": 45,
+        "special_group": 14,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V31",
+        "right": "S5M2_V32",
+        "common": 54,
+        "special_group": 28,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V32",
+        "right": "S5M2_V33",
+        "common": 56,
+        "special_group": 33,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V33",
+        "right": "S5M2_V34",
+        "common": 56,
+        "special_group": 27,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V34",
+        "right": "S5M2_V37",
+        "common": 58,
+        "special_group": 31,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2X_V24",
+        "right": "S5M2X_V27",
+        "common": 58,
+        "special_group": 31,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V34",
+        "right": "S5M2X_V24",
+        "common": 58,
+        "special_group": 33,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V37",
+        "right": "S5M2X_V27",
+        "common": 58,
+        "special_group": 33,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V20",
+        "right": "S5M2_V31",
+        "common": 45,
+        "special_group": 14,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V31",
+        "right": "S5M2_V37",
+        "common": 54,
+        "special_group": 23,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V32",
+        "right": "S5M2_V37",
+        "common": 56,
+        "special_group": 27,
+        "same_digest_same_tail_raw_changed": 0
+      },
+      {
+        "left": "S5M2_V33",
+        "right": "S5M2_V37",
+        "common": 56,
+        "special_group": 27,
+        "same_digest_same_tail_raw_changed": 0
+      }
+    ],
+    "fourway_active_from_published_rows": 157702823,
+    "fourway_equal_from_published_rows": 612559,
+    "fourway_percent_from_published_rows": 0.3884261475775865,
+    "historical_snapshots_exact": 19,
+    "historical_correct_comparisons": [
+      {
+        "file": "correct_v20_v22.json",
+        "entry_comparisons": 98
+      },
+      {
+        "file": "correct_v20_v31.json",
+        "entry_comparisons": 103
+      },
+      {
+        "file": "correct_v31_v32.json",
+        "entry_comparisons": 110
+      },
+      {
+        "file": "correct_v37_x27.json",
+        "entry_comparisons": 116
+      }
+    ],
+    "historical_correct_entry_comparisons": 427,
+    "relative_links_checked": 44,
+    "missing_links": [],
+    "all_consistent": true
+  },
+  "captured_output_note": "Any filenames in captured outputs identify the original local review context; checks are recorded here, but complete original input files and workspace artifacts are retained locally and are not published."
+}

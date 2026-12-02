@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "repository": "Siegfried82/lumix-s1m2-research",
+  "pr": 12,
+  "pr_url": "https://github.com/Siegfried82/lumix-s1m2-research/pull/12",
+  "saved_branch": "pr/12-s5m2-corpus-audit",
+  "reviewed_commit": "0e9e45c54a6cadf9095a612fe03d34839ef638ff",
+  "reviewed_at_utc": "2026-12-02T15:16:14.278942+00:00",
+  "recommended_action": "先修正",
+  "summary": "建议先修复 2 项 P2 验证入口问题后合并。28 项纯离线测试通过；41 份交付内容及公开派生证据内部一致性通过。",
+  "findings": [
+    {
+      "id": null,
+      "priority": "P2",
+      "title": "README 改动使既有公开归档核验失败",
+      "file": "README.md",
+      "start": 38,
+      "end": 41,
+      "source_url": "https://github.com/Siegfried82/lumix-s1m2-research/blob/0e9e45c54a6cadf9095a612fe03d34839ef638ff/README.md#L38",
+      "description": "本PR在README增加接续入口，未更新evidence/FILE_MANIFEST.csv第7行的public_sha256。merge-base 86cb的README散列207c56778a492c7269c1eeeb054398cfc2430c0164e09e84a8a0b7e8d2adf389与清单吻合；当前PR README散列a89929736ccf2938dd33d48e769f030fc6537a0da1359ce2a7fd29a77a546143，CSV完全未变。原始PR工作树执行python3 evidence/verify_public.py退出1，输出Archive mismatch: README.md。此失败由本PR引入。 本次另行核对当前 main 8f625cf 的 README 及其公开清单，两者吻合；当前 main 的该项通过，因此不应归因于 main 的既有基线故障。",
+      "suggested_fix": "更新README对应的公开摘要字段，并对最终合并树重新执行归档核验。",
+      "reproduction": "在精确HEAD 0e9e45c54a6cadf9095a612fe03d34839ef638ff执行 python3 evidence/verify_public.py",
+      "scope": null,
+      "evidence": "checks.json"
+    },
+    {
+      "id": null,
+      "priority": "P2",
+      "title": "交付核验将跨平台路径排序差异误判为文件缺失",
+      "file": "analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py",
+      "start": 23,
+      "end": 24,
+      "source_url": "https://github.com/Siegfried82/lumix-s1m2-research/blob/0e9e45c54a6cadf9095a612fe03d34839ef638ff/analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py#L23",
+      "description": "该处把清单路径列表与sorted(Path)得到的列表逐序比较。当前macOS上相同41文件的集合完全一致、每个大小和SHA-256也全部精确匹配，但manifest第三项是corpus_audit.py，Posix路径排序第三项是README.md，导致文件集核验失败。Path排序会受Windows与Posix大小写处理差异影响。",
+      "suggested_fix": "用同一种明确的相对路径字符串排序比较两边，或在拒绝重复项后按路径集合比较，再逐文件核验大小和SHA。",
+      "reproduction": "在精确HEAD工作树执行 python3 analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py，退出1，ValueError: Delivery file set differs",
+      "scope": null,
+      "evidence": "checks.json"
+    }
+  ],
+  "checks": [
+    {
+      "name": "unit-tests",
+      "exit": 0,
+      "tail": "... /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/zipfile.py:1505: UserWarning: Duplicate name: 'S5m2_V11.bin'\n  return self._open_to_write(zinfo, force_zip64=force_zip64)\nok\ntest_zip_payload_dedup_and_profile_guard (test_corpus.InventoryTests) ... ok\ntest_bad_payload_range (test_corpus.ParserTests) ... ok\ntest_constant_controls (test_corpus.ParserTests) ... ok\ntest_count_and_truncation (test_corpus.ParserTests) ... ok\ntest_crc_rejected (test_corpus.ParserTests) ... ok\ntest_declared_length_rejected (test_corpus.ParserTests) ... ok\ntest_duplicate_names_and_empty (test_corpus.ParserTests) ... ok\ntest_header_size_rejected (test_corpus.ParserTests) ... ok\ntest_inner_magic_rejected (test_corpus.ParserTests) ... ok\ntest_invalid_name (test_corpus.ParserTests) ... ok\ntest_magic_rejected (test_corpus.ParserTests) ... ok\ntest_offset_positive_and_legacy_negative (test_corpus.ParserTests) ... ok\ntest_overlap (test_corpus.ParserTests) ... ok\ntest_profile_rejection (test_corpus.ParserTests) ... ok\ntest_revision_selector_rejected (test_corpus.ParserTests) ... ok\ntest_tail_preserved_32_bytes (test_corpus.ParserTests) ... ok\ntest_target_not_used_for_file_range (test_corpus.ParserTests) ... ok\ntest_unknown_flags (test_corpus.ParserTests) ... ok\n\n----------------------------------------------------------------------\nRan 28 tests in 0.060s\n\nOK\n"
+    },
+    {
+      "name": "delivery",
+      "exit": 1,
+      "tail": "Traceback (most recent call last):\n  File \"pr-12/analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py\", line 30, in <module>\n    if __name__==\"__main__\":main()\n  File \"pr-12/analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py\", line 24, in main\n    raise ValueError(\"Delivery file set differs\")\nValueError: Delivery file set differs\n"
+    },
+    {
+      "name": "public-archive",
+      "exit": 1,
+      "tail": "Archive mismatch: README.md\n"
+    }
+  ],
+  "limitations": [
+    "本次使用公开工作树中的派生数据；没有取得并读取十份原始 BIN 重算完整 corpus、14 组真实字节差分或四方差分。",
+    "25 个资产记录及四方字节数只达到公开 JSON 的一致性重加总，不能替代原始输入重算。",
+    "历史快照的散列吻合不独立证明作者机器上的原始源文件未变。",
+    "未执行设备通信、固件、历史快照工具或密钥实验；未修改 PR 源码或远端状态。"
+  ],
+  "evidence_record": "checks.json",
+  "provenance": {
+    "original_local_review_sha256": "2931a1ca02852c3a9c2240f26d1abc4a78bbb098dcdcd61d254a3f33ab70a158",
+    "original_local_review_retained": true,
+    "published_evidence": "checks.json contains portable result records and selected captured outputs; full local workspaces and test inputs are not included.",
+    "publication_change": "Report files only; no changes to contributed source code.",
+    "remote_unmodified_during_review": true,
+    "device_io_during_review": false,
+    "review_is_a_fixed_commit_snapshot": true
+  }
+}
