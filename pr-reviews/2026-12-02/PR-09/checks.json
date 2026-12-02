@@ -1,0 +1,348 @@
+{
+  "pr": 9,
+  "reviewed_commit": "b599d1b99a6f8e0b0cb866f243eb05c67ffdfeae",
+  "current_review_checks": [
+    {
+      "name": "重新执行文档/Git blob 核验",
+      "result": "18 PASS / 0 FAIL",
+      "exit_code": 0,
+      "scope": "使用先前保存的固定提交完整 tree 元数据；重算全部864条对应、1273份匹配目标文件完整 Git blob 身份及文档引用。没有重新请求 GitHub tree。"
+    }
+  ],
+  "general_checks_reused_same_commit": {
+    "pr": 9,
+    "head_sha": "b599d1b99a6f8e0b0cb866f243eb05c67ffdfeae",
+    "merge_base": "86cb4e819f2fb86b6e4a83d168853be40acf1dc6",
+    "files": 2,
+    "diff_check_exit": 0,
+    "merge_preview_exit": 0,
+    "python_files": 0,
+    "python_syntax_failures": []
+  },
+  "recheck_results": {
+    "checks": [
+      {
+        "name": "GitHub complete tree responses",
+        "status": "PASS",
+        "details": {
+          "source_files": 864,
+          "target_files": 8964,
+          "source_unique_blobs": 583
+        }
+      },
+      {
+        "name": "Local target git tree vs GitHub API",
+        "status": "PASS",
+        "details": {
+          "checked": 8964,
+          "mismatches": []
+        }
+      },
+      {
+        "name": "Declared tree totals",
+        "status": "PASS",
+        "details": {
+          "source_files": 864,
+          "target_files": 8964,
+          "source_unique_blobs": 583
+        }
+      },
+      {
+        "name": "Source path coverage and uniqueness",
+        "status": "PASS",
+        "details": {
+          "records": 864,
+          "unique_paths": 864,
+          "missing": [],
+          "extra": []
+        }
+      },
+      {
+        "name": "All source path/blob/size identities",
+        "status": "PASS",
+        "details": {
+          "checked": 864,
+          "mismatches": []
+        }
+      },
+      {
+        "name": "Every public exact path and duplicate preserved",
+        "status": "PASS",
+        "details": {
+          "checked": 864,
+          "mismatches": []
+        }
+      },
+      {
+        "name": "Public match totals 420/444",
+        "status": "PASS",
+        "details": {
+          "exact": 420,
+          "no_exact": 444
+        }
+      },
+      {
+        "name": "Independent matched target bytes to Git blob SHA-1",
+        "status": "PASS",
+        "details": {
+          "unique_public_paths_hashed": 1273,
+          "mismatches": []
+        }
+      },
+      {
+        "name": "Historical source identity/classification cross-reference",
+        "status": "PASS",
+        "details": {
+          "checked": 864,
+          "mismatches": [],
+          "note": "Checks the archived historical JSON, not the unpublished 1229 raw inputs."
+        }
+      },
+      {
+        "name": "Historical 645/219 and cross-classification totals",
+        "status": "PASS",
+        "details": {
+          "classifications": {
+            "no_exact_prior_match": 219,
+            "exact_prior_content": 645
+          },
+          "cross_classification": {
+            "public_no_exact_historical_no_exact": 199,
+            "public_no_exact_historical_exact": 245,
+            "public_exact_historical_no_exact": 20,
+            "public_exact_historical_exact": 400
+          },
+          "historical_raw_inputs_not_independently_present": 1229
+        }
+      },
+      {
+        "name": "Document relative references",
+        "status": "PASS",
+        "details": {
+          "occurrences": 21,
+          "unique_paths": 18,
+          "links": [
+            {
+              "url": "../external_review/20261013/S5_仓库接续/README.md",
+              "path": "external_review/20261013/S5_仓库接续/README.md",
+              "exists": true
+            },
+            {
+              "url": "../evidence/S5_CROSS_REPO_COMPARISON_20261014.json",
+              "path": "evidence/S5_CROSS_REPO_COMPARISON_20261014.json",
+              "exists": true
+            },
+            {
+              "url": "../analysis/s5_github_review_20261013/delta_review/content_comparison.json",
+              "path": "analysis/s5_github_review_20261013/delta_review/content_comparison.json",
+              "exists": true
+            },
+            {
+              "url": "PUBLICATION.md",
+              "path": "docs/PUBLICATION.md",
+              "exists": true
+            },
+            {
+              "url": "../analysis/sources/lumix_sync_static/official_firmware_list/S5M2完整样本核验_20261010.md",
+              "path": "analysis/sources/lumix_sync_static/official_firmware_list/S5M2完整样本核验_20261010.md",
+              "exists": true
+            },
+            {
+              "url": "../analysis/sources/lumix_sync_static/official_firmware_list/S5M2_full_inventory.json",
+              "path": "analysis/sources/lumix_sync_static/official_firmware_list/S5M2_full_inventory.json",
+              "exists": true
+            },
+            {
+              "url": "../analysis/sources/lumix_sync_static/official_firmware_list/S5M2_common_content_checks.json",
+              "path": "analysis/sources/lumix_sync_static/official_firmware_list/S5M2_common_content_checks.json",
+              "exists": true
+            },
+            {
+              "url": "LUMIX_LAB_S5M2_APK_ANALYSIS.md",
+              "path": "docs/LUMIX_LAB_S5M2_APK_ANALYSIS.md",
+              "exists": true
+            },
+            {
+              "url": "../analysis/s5_toolbox_review_20261013/联合核验结论.md",
+              "path": "analysis/s5_toolbox_review_20261013/联合核验结论.md",
+              "exists": true
+            },
+            {
+              "url": "../evidence/EXTERNAL_CONFIGURATION_REPLAY_20261013.json",
+              "path": "evidence/EXTERNAL_CONFIGURATION_REPLAY_20261013.json",
+              "exists": true
+            },
+            {
+              "url": "../analysis/s5_github_review_20261013/rom_backup_review/review.md",
+              "path": "analysis/s5_github_review_20261013/rom_backup_review/review.md",
+              "exists": true
+            },
+            {
+              "url": "../analysis/s5_github_review_20261013/delta_review/DELTA_FINDINGS.md",
+              "path": "analysis/s5_github_review_20261013/delta_review/DELTA_FINDINGS.md",
+              "exists": true
+            },
+            {
+              "url": "../analysis/s5_github_review_20261013/exfat_review/review.md",
+              "path": "analysis/s5_github_review_20261013/exfat_review/review.md",
+              "exists": true
+            },
+            {
+              "url": "LUMIX_LAB_S5M2_APK_ANALYSIS.md",
+              "path": "docs/LUMIX_LAB_S5M2_APK_ANALYSIS.md",
+              "exists": true
+            },
+            {
+              "url": "../analysis/s5_pair_review_20261013/固件配对核验与纠正.md",
+              "path": "analysis/s5_pair_review_20261013/固件配对核验与纠正.md",
+              "exists": true
+            },
+            {
+              "url": "../analysis/s5_toolbox_review_20261013/联合核验结论.md",
+              "path": "analysis/s5_toolbox_review_20261013/联合核验结论.md",
+              "exists": true
+            },
+            {
+              "url": "S5与S5M2固件研究交接报告.md",
+              "path": "docs/S5与S5M2固件研究交接报告.md",
+              "exists": true
+            },
+            {
+              "url": "../analysis/s5_github_review_20261013/delta_review/DELTA_FINDINGS.md",
+              "path": "analysis/s5_github_review_20261013/delta_review/DELTA_FINDINGS.md",
+              "exists": true
+            },
+            {
+              "url": "CURRENT_STATUS_20261013.md",
+              "path": "docs/CURRENT_STATUS_20261013.md",
+              "exists": true
+            },
+            {
+              "url": "RELEASE_VALIDATION_20261013.md",
+              "path": "docs/RELEASE_VALIDATION_20261013.md",
+              "exists": true
+            },
+            {
+              "url": "FOLLOWUP_RELEASE_20261013.md",
+              "path": "docs/FOLLOWUP_RELEASE_20261013.md",
+              "exists": true
+            }
+          ]
+        }
+      },
+      {
+        "name": "Fixed source document references",
+        "status": "PASS",
+        "details": {
+          "occurrences": 2,
+          "links": [
+            {
+              "url": "https://github.com/williamwu1234/S5-reverse-engineering/blob/872b9bc83e1f2ba8e291c07fe28da6f1de8382cb/01_%E7%A0%94%E7%A9%B6%E6%8A%A5%E5%91%8A/10_%E8%B7%A8%E6%9C%BA%E5%9E%8B%E7%A7%BB%E6%A4%8D%E8%BE%B9%E7%95%8C_20261013.md",
+              "path": "01_研究报告/10_跨机型移植边界_20261013.md",
+              "exists_in_pinned_tree": true
+            },
+            {
+              "url": "https://github.com/williamwu1234/S5-reverse-engineering/blob/872b9bc83e1f2ba8e291c07fe28da6f1de8382cb/01_%E7%A0%94%E7%A9%B6%E6%8A%A5%E5%91%8A/07_%E9%9A%90%E8%97%8F%E6%A0%BC%E5%BC%8F%E6%8C%81%E4%B9%85%E5%8C%96_%E8%BF%BD%E6%9F%A5_20261013.md",
+              "path": "01_研究报告/07_隐藏格式持久化_追查_20261013.md",
+              "exists_in_pinned_tree": true
+            }
+          ],
+          "other_external_links_not_content_validated": [
+            "https://github.com/Siegfried82/lumix-s1m2-research/pull/4",
+            "https://av.jpn.support.panasonic.com/support/global/cs/dsc/download/ff/dl/s5.html"
+          ]
+        }
+      },
+      {
+        "name": "Report inventory counts vs archived JSON",
+        "status": "PASS",
+        "details": {
+          "S5": {
+            "items": 48,
+            "flags": {
+              "3": 41,
+              "2": 7
+            }
+          },
+          "S5M2": {
+            "items": 54,
+            "flags": {
+              "2": 14,
+              "3": 40
+            }
+          },
+          "S1M2": {
+            "items": 62,
+            "flags": {
+              "2": 13,
+              "3": 49
+            }
+          }
+        }
+      },
+      {
+        "name": "S5M2 size/SHA-256 in report vs archived inventory",
+        "status": "PASS",
+        "details": {
+          "bin_bytes": 205683712,
+          "sha256": "3ce8a371c2a3c088e573a5716ab92dd6a095a780b1d58420d4d6856ed75afd58",
+          "note": "The original firmware is not read or independently authenticated by this check."
+        }
+      },
+      {
+        "name": "19/8/4/4/11 comparison counts vs archived JSON",
+        "status": "PASS",
+        "details": {
+          "items": 19,
+          "raw_equal": 8,
+          "equal_empty": 4,
+          "equal_uniform_nonempty": 4,
+          "raw_unequal": 11
+        }
+      },
+      {
+        "name": "PR scope is exactly the two new files",
+        "status": "PASS",
+        "details": {
+          "merge_base": "86cb4e819f2fb86b6e4a83d168853be40acf1dc6",
+          "head": "b599d1b99a6f8e0b0cb866f243eb05c67ffdfeae",
+          "changed_files": [
+            "docs/S5_S5M2整合比對與缺口_20261014.md",
+            "evidence/S5_CROSS_REPO_COMPARISON_20261014.json"
+          ]
+        }
+      },
+      {
+        "name": "Reviewed files equal fixed HEAD objects",
+        "status": "PASS",
+        "details": [
+          {
+            "path": "docs/S5_S5M2整合比對與缺口_20261014.md",
+            "bytes": 13381,
+            "sha256": "b812bbcefec208cd40edfb15ecb89db675025eb729cc355fd2fef5636bdadfc1",
+            "git_blob_sha1": "8ea1ab595a986dee4f07d03ae1d1a082e181507c",
+            "git_object_sha1": "8ea1ab595a986dee4f07d03ae1d1a082e181507c"
+          },
+          {
+            "path": "evidence/S5_CROSS_REPO_COMPARISON_20261014.json",
+            "bytes": 490263,
+            "sha256": "bc43f19dc5d8c5770d7d4ea0df6c91feb6349f0e85c0ff64ad8b64981c2fe3c1",
+            "git_blob_sha1": "20e4b621330b563bdbb68c98f4bebac229760029",
+            "git_object_sha1": "20e4b621330b563bdbb68c98f4bebac229760029"
+          }
+        ]
+      },
+      {
+        "name": "Tracked worktree unchanged",
+        "status": "PASS",
+        "details": {
+          "before": "",
+          "after": ""
+        }
+      }
+    ],
+    "pass": 18,
+    "fail": 0
+  },
+  "captured_output_note": "Any filenames in captured outputs identify the original local review context; checks are recorded here, but complete original input files and workspace artifacts are retained locally and are not published."
+}
