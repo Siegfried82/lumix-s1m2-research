@@ -1,0 +1,59 @@
+{
+  "pr": 13,
+  "reviewed_commit": "b1d36f5dfa8c0e78a13730be9660520f3c2aa2e7",
+  "current_review_checks": [
+    {
+      "name": "source_and_document_review",
+      "result": "completed",
+      "scope": "完整读取新增 C 源码 567 行、README、182 行实验报告、Makefile 和实验索引差异。"
+    },
+    {
+      "name": "offline_harness_build",
+      "result": "pass",
+      "scope": "原始源码被 include 到独立 harness；全部 libusb 符号由本地 mock 定义，未链接 libusb 库。"
+    },
+    {
+      "name": "original_selftest_function",
+      "result": "pass",
+      "scope": "调用原始源码 selftest()，只验证 0x38/0x5c 构帧与校验和；不是独立的协议正确性证据。"
+    },
+    {
+      "name": "short_frame_reproduction",
+      "result": "confirmed",
+      "read_exit": 0,
+      "dump_exit": 0,
+      "input_reply_bytes": 16,
+      "output_bytes": 1024
+    },
+    {
+      "name": "dump_range_reproduction",
+      "result": "confirmed",
+      "requested_len": 1,
+      "actual_file_size": 1024,
+      "near_u32_end_requested_addresses": [
+        "0xfffffc00",
+        "0x00000000",
+        "0x00000400"
+      ],
+      "stop": "Local mock intentionally fails third request."
+    },
+    {
+      "name": "remote_refs_snapshot",
+      "result": "pass",
+      "scope": "8 个保存分支与当前 PR head 一致，main 未变化；仅只读 gh api。"
+    }
+  ],
+  "general_checks_reused_same_commit": {
+    "pr": 13,
+    "head_sha": "b1d36f5dfa8c0e78a13730be9660520f3c2aa2e7",
+    "merge_base": "acf9f9a1414b6f1f14861bbba012ef180e1b40b6",
+    "files": 5,
+    "diff_check_exit": 0,
+    "merge_preview_exit": 0,
+    "python_files": 0,
+    "python_syntax_failures": []
+  },
+  "source_sha256": "db90c70e009823d9ded3255d6c116dea162cc7c234c163db7fb3d7b204eb4452",
+  "offline_mock_output": "[!] bulk OUT: OFFLINE_MOCK_LIMIT\n[!] failed at 0x00000400\nselftest PASS\nblock 0x00000000: PASS\n  first 64: 000000000000000000000400aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n  ascii   : ................................................................\n  saved: short-read.bin\nCASE short_read: rc=0 bytes=1024 response_bytes=16\nsaved short-dump.bin (1 KiB)\nCASE short_dump: rc=0 bytes=1024 response_bytes=16\nsaved one-byte-dump.bin (1 KiB)\nCASE one_byte_dump: rc=0 bytes=1024 requested_bytes=1\nCASE near_u32_end: rc=-1 mock_out_count=3 addresses=fffffc00,00000000,00000400\nOFFLINE REVIEW REPRODUCTIONS CONFIRMED\n",
+  "captured_output_note": "Any filenames in captured outputs identify the original local review context; checks are recorded here, but complete original input files and workspace artifacts are retained locally and are not published."
+}

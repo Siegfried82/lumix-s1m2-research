@@ -1,0 +1,44 @@
+PR #13 核验报告 — 2026-12-02
+https://github.com/Siegfried82/lumix-s1m2-research/pull/13
+保存分支：pr/13-service-usb-probe
+被核验原始提交：b1d36f5dfa8c0e78a13730be9660520f3c2aa2e7
+建议：先修正
+
+两项确定性源码问题已用纯离线 mock 复现；修正后再合并工具。历史实验报告可保留，但实机结论尚未独立复验。
+
+核验发现
+[P2] 读取块数据前必须验证实际回复长度
+https://github.com/Siegfried82/lumix-s1m2-research/blob/b1d36f5dfa8c0e78a13730be9660520f3c2aa2e7/analysis/service_usb_probe_20261123/svc_probe.c#L404
+exchange 可按回复类别接收 16/106/262 等较短有效帧；cmd_read 与 cmd_dump 传 NULL 丢弃实际长度，只检查 reply[3]，随后把 reply+4 当作完整 1024 字节读取/保存。有效的 16 字节、opcode 0x05 的合成回复会被误报 PASS 并保存栈上尚未接收的内容。
+建议：保留 exchange 的 out_len；要求实际长度恰为 BLOCK_FRAME_LEN、帧类与块回复一致且头部/opcode 有效，才可读取 payload 或写输出。增加短帧和错误帧的离线回归验证。
+复现：完全本地 USB mock 返回 class=0x08、16 字节、opcode=0x05、校验和有效的短回复。cmd_read rc=0 且写出 1024 字节；cmd_dump 同样成功。使用 -ftrivial-auto-var-init=pattern 后，cmd_read 输出后 1012 字节均为编译器未初始化变量填充值 0xaa，证明这些字节并非接收数据。
+范围：这是合成错误回复下的确定性处理缺陷；不表示已在相机上观察到该短帧。
+
+[P2] 按实际块长验证 dump 范围并阻止 u32 游标回绕
+https://github.com/Siegfried82/lumix-s1m2-research/blob/b1d36f5dfa8c0e78a13730be9660520f3c2aa2e7/analysis/service_usb_probe_20261123/svc_probe.c#L443
+dump 未要求 len 为 1024 的倍数，循环始终保存完整块并以 uint32_t 游标加 1024。len=1 会实际读写 1024 字节；start=0xfffffc00,len=1 能通过范围检查，首块结束地址和下一轮游标回绕为 0，随后继续访问低地址。main 还将未验证上限的 uint64_t a2 截成 uint32_t len。
+建议：在 uint64_t 原始参数上验证长度与完整块事务覆盖，拒绝超出协议范围或不支持的非整块长度；使用不会回绕的游标/计数边界，或明确实现最后一块的截尾规则。
+复现：全本地 mock 下 cmd_dump(start=0,len=1) rc=0、文件长 1024；cmd_dump(start=0xfffffc00,len=1) 的请求地址依次为 fffffc00、00000000、00000400，测试用 mock 在第 3 次请求强制失败以终止。
+范围：无设备访问；复现只说明工具的范围与循环错误。
+
+
+检查结果（详细记录见 checks.json）
+source_and_document_review：{"result": "completed", "scope": "完整读取新增 C 源码 567 行、README、182 行实验报告、Makefile 和实验索引差异。"}
+offline_harness_build：{"result": "pass", "scope": "原始源码被 include 到独立 harness；全部 libusb 符号由本地 mock 定义，未链接 libusb 库。"}
+original_selftest_function：{"result": "pass", "scope": "调用原始源码 selftest()，只验证 0x38/0x5c 构帧与校验和；不是独立的协议正确性证据。"}
+short_frame_reproduction：{"result": "confirmed", "read_exit": 0, "dump_exit": 0, "input_reply_bytes": 16, "output_bytes": 1024}
+dump_range_reproduction：{"result": "confirmed", "requested_len": 1, "actual_file_size": 1024, "near_u32_end_requested_addresses": ["0xfffffc00", "0x00000000", "0x00000400"], "stop": "Local mock intentionally fails third request."}
+remote_refs_snapshot：{"result": "pass", "scope": "8 个保存分支与当前 PR head 一致，main 未变化；仅只读 gh api。"}
+
+未覆盖与保留限制
+没有连接相机，没有真实 USB 枚举、探测或 I/O，没有固件执行、写入、刷写。
+附带实验记录是历史叙述与回复片段；此 PR 的 5 个差异文件不包含完整原始设备捕获，不能独立验证 262 字节元数据回复、冻机次数、当时机身身份/版本或恢复结果。
+报告 99、132–140 行从相同元数据表推断相同服务中间件，并从有限地址失败排除低位映射，强度超过本次离线核验；宜保留为有条件推论，限定在记录的固件、会话、地址与参数。
+旧 reviews/pr-13/selftest.log 是动态库加载失败，不能算当时 selftest 通过；本次只通过独立 mock harness 调用了原始 selftest 函数。
+通用归档测试的既有 PASS 不等于此新增客户端功能正确或实机行为获证。
+Makefile 正常构建依赖 pkg-config/libusb 开发环境；本次未在重新安装依赖后的标准生产构建环境重跑。
+
+此提交仅追加核验记录，原PR代码与上述待修问题保持原状。
+核验期间未修改GitHub、未进行设备通信；发布报告是核验完成后的单独Git提交。
+检查摘要与选定输出随 checks.json 发布；完整本地证据、原始输入与二进制测试产物未随此提交发布。
+全部分支入口见 ../../INDEX.txt。
