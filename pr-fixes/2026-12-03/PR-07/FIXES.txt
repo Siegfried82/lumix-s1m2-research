@@ -1,0 +1,25 @@
+PR #7 修正记录（2026-12-03）
+
+基线
+- 原 PR head：8bd9c52e6927e4e88ce91c18aceb4f7a259820d7。
+- 本分支仅修复运行器与证据表述；历史镜像、捕获、results/_summary.txt 不改写。
+
+修复
+1. run_tests.sh 以不取反的 if/else 保存 QEMU 原退出码。137 超时保留首轮日志中的 RESULT，不转 TCG。
+2. 只有日志匹配明确 HVF/host CPU 启动错误时回退；未知失败保留原退出码。首次日志保留为 *.log，TCG 写独立 *.tcg.log。
+3. 抽出可单独加载的路由函数，直接执行脚本时行为入口仍为 main；source 不创建结果或启动 QEMU。
+4. 主报告撤回“CVE 不在机”及确定驱动身份的表述，明确三张卡仅是作者未观察到崩溃，未证明名字重建路径执行。
+5. KASAN_RESULTS.md 保留历史汇总，在顶部明确撤回旧“免疫/不适用/原版驱动”结论，并标记本次未重跑实验。
+
+实际验证
+- bash -n analysis/storage_exfat_20261011/kasan_harness/run_tests.sh：通过。
+- bash pr-fixes/2026-12-03/PR-07/test_runner.sh：7 个场景通过，覆盖带/不带 RESULT 的 137、明确启动失败后 TCG 成功/超时、未知失败、guest 失败和正常结束；断言调用次数、退出码、最终结果及首轮日志不被覆盖。测试只替换 run_qemu，不启动 QEMU。
+- python3 evidence/verify_public.py：535 个既有归档散列和 3 项通用测试通过。
+- git diff --check：通过。
+- 本次修改的投稿文件不在原 evidence/FILE_MANIFEST.csv 中；清单保持原样，没有删除或排除任何原校验项来通过检查。
+
+限制
+- 未取得完整历史 QEMU 逐镜像日志、构建和全部镜像，没有重跑 KASAN VM。
+- 没有连接相机或存储卡，没有独立复现作者机身观察。
+- 运行器修复不能追溯恢复被旧回退覆盖的日志，也不能证明历史结果正确或 CVE 适用性。
+- HVF 回退仅识别列出的明确启动错误；未匹配的新错误会保留首轮失败，避免把未知 guest 失败自动当作加速器问题。
