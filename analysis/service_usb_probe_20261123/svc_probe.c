@@ -9,9 +9,8 @@
 //   [0]=kind [1]=0x00 [2]=0xFF [3]=opcode ... [n-2]=checksum [n-1]=0
 //   checksum = sum(bytes[1 .. n-3]) & 0xFF
 //
-// 本程序只实现两个只读操作：
-//   0x38  设置字读（area 0x20, index u16, 16 字节帧）
-//   0x5C  绝对物理地址 1 KiB 块读（1030 字节帧）
+// 只实现 0x35/0x38/0x3A/0x75/0x9B/0x5C 六个读 opcode。
+// 0x5C 的地址空间语义尚未确认；字段宽度为 32 位，不等于物理地址。
 //
 // 刻意不包含 0x9C（半字写）与 0x70（会冻机）的任何代码路径。
 // 写入 S1M2 的 RAM 没有任何已验证的地址/映射，本工具永远不写。
@@ -29,6 +28,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
+#include <errno.h>
+#include <limits.h>
 #include <unistd.h>
 #include <libusb.h>
 
@@ -70,15 +71,30 @@ static void build_0x9b(uint8_t f[FRAME_LEN], uint32_t addr) {
     f[14] = frame_checksum(f, FRAME_LEN); f[15] = 0;
 }
 
-static void build_0x5c(uint8_t f[BLOCK_FRAME_LEN], uint32_t addr) {
+// end 是帧中的排他结束地址，必须同样能表示为 u32；不把 2^32 编码成 0。
+static int validate_block_range(uint64_t start, uint64_t len) {
+    if (!len || start % BLOCK_DATA_LEN || len % BLOCK_DATA_LEN) {
+        fail("0x5C 要求地址 1 KiB 对齐、长度为非零的 1 KiB 整数倍");
+        return -1;
+    }
+    if (start > UINT32_MAX || len > UINT32_MAX || len > UINT32_MAX - start) {
+        fail("0x5C 的起始和排他结束地址均须能表示为 u32，禁止截断或回绕");
+        return -1;
+    }
+    return 0;
+}
+
+static int build_0x5c(uint8_t f[BLOCK_FRAME_LEN], uint64_t addr) {
+    if (validate_block_range(addr, BLOCK_DATA_LEN) != 0) return -1;
     memset(f, 0, BLOCK_FRAME_LEN);
     f[0] = 0x01; f[1] = 0x00; f[2] = 0xFF; f[3] = 0x5C;
     f[4] = addr & 0xFF; f[5] = (addr >> 8) & 0xFF;
     f[6] = (addr >> 16) & 0xFF; f[7] = (addr >> 24) & 0xFF;
-    uint32_t end = addr + BLOCK_DATA_LEN;
+    uint32_t end = (uint32_t)(addr + BLOCK_DATA_LEN);
     f[8] = end & 0xFF; f[9] = (end >> 8) & 0xFF;
     f[10] = (end >> 16) & 0xFF; f[11] = (end >> 24) & 0xFF;
     f[1028] = frame_checksum(f, BLOCK_FRAME_LEN); f[1029] = 0;
+    return 0;
 }
 
 static int check_frame(const uint8_t *f, size_t len) {
@@ -261,6 +277,10 @@ static int exchange(svc_t *svc, const uint8_t *frame, int frame_len,
     }
     if (ctrl(svc, 1) != 0) return -1;
     if (bulk_in(svc, reply, rlen) != 0) return -1;
+    if (reply[0] != kind || reply[1] != 0x00 || reply[2] != 0xFF) {
+        fail("reply class/header does not match the received frame type");
+        return -1;
+    }
     if (!check_frame(reply, rlen)) {
         fprintf(stderr, "[!] reply checksum/terminator bad: ");
         for (int i = 0; i < (rlen < 16 ? rlen : 16); i++) fprintf(stderr, "%02x", reply[i]);
@@ -396,20 +416,24 @@ static int cmd_sweep(svc_t *svc, uint8_t op, uint32_t sel,
     return errors ? -1 : 0;
 }
 
-static int cmd_read(svc_t *svc, uint32_t addr, const char *out) {
-    if (addr % BLOCK_DATA_LEN) {
-        fail("0x5C 要求地址 1 KiB 对齐");
-        return -1;
-    }
+static int read_block(svc_t *svc, uint64_t addr, uint8_t data[BLOCK_DATA_LEN]) {
     uint8_t f[BLOCK_FRAME_LEN], reply[BLOCK_FRAME_LEN];
-    build_0x5c(f, addr);
-    if (exchange(svc, f, BLOCK_FRAME_LEN, reply, BLOCK_FRAME_LEN, NULL) != 0) return -1;
-    if (reply[3] != 0x05) {
-        fprintf(stderr, "[!] block reply opcode 0x%02x (expected 0x05)\n", reply[3]);
+    int rlen = 0;
+    if (build_0x5c(f, addr) != 0) return -1;
+    if (exchange(svc, f, BLOCK_FRAME_LEN, reply, BLOCK_FRAME_LEN, &rlen) != 0) return -1;
+    if (rlen != BLOCK_FRAME_LEN || reply[0] != 0x01 || reply[3] != 0x05) {
+        fprintf(stderr, "[!] expected 1030-byte class 0x01 block reply, got %d bytes, class 0x%02x, opcode 0x%02x\n",
+                rlen, reply[0], reply[3]);
         return -1;
     }
-    const uint8_t *d = reply + 4;
-    printf("block 0x%08X: PASS\n", addr);
+    memcpy(data, reply + 4, BLOCK_DATA_LEN);
+    return 0;
+}
+
+static int cmd_read(svc_t *svc, uint64_t addr, const char *out) {
+    uint8_t d[BLOCK_DATA_LEN];
+    if (read_block(svc, addr, d) != 0) return -1;
+    printf("block 0x%08X: PASS\n", (unsigned)addr);
     printf("  first 64: ");
     for (int i = 0; i < 64; i++) printf("%02x", d[i]);
     printf("\n  ascii   : ");
@@ -418,16 +442,16 @@ static int cmd_read(svc_t *svc, uint32_t addr, const char *out) {
     if (out) {
         FILE *fp = fopen(out, "wb");
         if (!fp) { perror(out); return -1; }
-        fwrite(d, 1, BLOCK_DATA_LEN, fp);
-        fclose(fp);
+        int written = fwrite(d, 1, BLOCK_DATA_LEN, fp) == BLOCK_DATA_LEN;
+        int closed = fclose(fp) == 0;
+        if (!written || !closed) { fail("failed to save full block"); return -1; }
         printf("  saved: %s\n", out);
     }
     return 0;
 }
 
-static int cmd_dump(svc_t *svc, uint32_t start, uint32_t len, const char *out) {
-    if (start % BLOCK_DATA_LEN) { fail("起始地址必须 1 KiB 对齐"); return -1; }
-    if ((uint64_t)start + len > 0xFFFFFFFFull) { fail("地址范围超出 u32（0x5C 帧是 32 位地址）"); return -1; }
+static int cmd_dump(svc_t *svc, uint64_t start, uint64_t len, const char *out) {
+    if (validate_block_range(start, len) != 0) return -1;
     if (out) {
         FILE *chk = fopen(out, "rb");
         if (chk) {
@@ -440,30 +464,31 @@ static int cmd_dump(svc_t *svc, uint32_t start, uint32_t len, const char *out) {
     FILE *fp = out ? fopen(out, "wb") : NULL;
     if (out && !fp) { perror(out); return -1; }
 
-    uint32_t addr = start, end = start + len;
+    uint64_t addr = start, end = start + len;
     unsigned done = 0;
     while (addr < end) {
-        uint8_t f[BLOCK_FRAME_LEN], reply[BLOCK_FRAME_LEN];
-        build_0x5c(f, addr);
-        if (exchange(svc, f, BLOCK_FRAME_LEN, reply, BLOCK_FRAME_LEN, NULL) != 0) {
-            fprintf(stderr, "[!] failed at 0x%08X\n", addr);
+        uint8_t data[BLOCK_DATA_LEN];
+        if (read_block(svc, addr, data) != 0) {
+            fprintf(stderr, "[!] failed at 0x%08X\n", (unsigned)addr);
             if (fp) fclose(fp);
             return -1;
         }
-        if (reply[3] != 0x05) {
-            fprintf(stderr, "[!] opcode 0x%02x at 0x%08X\n", reply[3], addr);
+        if (fp && fwrite(data, 1, BLOCK_DATA_LEN, fp) != BLOCK_DATA_LEN) {
+            fail("failed to save full block");
             if (fp) fclose(fp);
             return -1;
         }
-        if (fp) fwrite(reply + 4, 1, BLOCK_DATA_LEN, fp);
         if (!g_quiet && done % 64 == 0) {
-            printf("  %u / %u KiB\n", done, len / 1024);
+            printf("  %u / %u KiB\n", done, (unsigned)(len / BLOCK_DATA_LEN));
             fflush(stdout);
         }
         addr += BLOCK_DATA_LEN;
         done++;
     }
-    if (fp) { fclose(fp); printf("saved %s (%u KiB)\n", out, done); }
+    if (fp) {
+        if (fclose(fp) != 0) { fail("failed to close dump output"); return -1; }
+        printf("saved %s (%u KiB)\n", out, done);
+    }
     return 0;
 }
 
@@ -473,7 +498,7 @@ static int selftest(void) {
     const uint8_t want[] = {0x08, 0x00, 0xFF, 0x38, 0x80, 0x3F, 0x20};
     if (memcmp(f, want, sizeof(want)) != 0) { fail("0x38 frame mismatch"); return 1; }
     if (!check_frame(f, FRAME_LEN)) { fail("0x38 checksum"); return 1; }
-    build_0x5c(b, 0x40000000);
+    if (build_0x5c(b, 0x40000000) != 0) return 1;
     if (b[0] != 0x01 || b[3] != 0x5C) { fail("0x5C header"); return 1; }
     if (b[4] != 0x00 || b[5] != 0x00 || b[6] != 0x00 || b[7] != 0x40) { fail("0x5C addr"); return 1; }
     if (!check_frame(b, BLOCK_FRAME_LEN)) { fail("0x5C checksum"); return 1; }
@@ -483,8 +508,9 @@ static int selftest(void) {
 
 static uint64_t parse_u64(const char *s, int *ok) {
     char *end = NULL;
+    errno = 0;
     uint64_t v = strtoull(s, &end, 0);
-    *ok = (end && *end == '\0');
+    *ok = (s[0] >= '0' && s[0] <= '9' && end != s && *end == '\0' && errno != ERANGE);
     return v;
 }
 
@@ -495,8 +521,17 @@ int main(int argc, char **argv) {
     int have1 = 0, have2 = 0, have3 = 0, have4 = 0;
 
     for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--timeout-ms") && i + 1 < argc) g_timeout_ms = atoi(argv[++i]);
-        else if (!strcmp(argv[i], "--settle-ms") && i + 1 < argc) g_settle_ms = atoi(argv[++i]);
+        if (!strcmp(argv[i], "--timeout-ms") || !strcmp(argv[i], "--settle-ms")) {
+            int is_settle = !strcmp(argv[i], "--settle-ms"), ok = 0;
+            if (i + 1 >= argc) { fail("missing millisecond value"); return 2; }
+            uint64_t value = parse_u64(argv[++i], &ok);
+            uint64_t limit = is_settle ? INT_MAX / 1000 : INT_MAX;
+            if (!ok || value > limit || (!is_settle && !value)) {
+                fail("invalid or out-of-range millisecond value"); return 2;
+            }
+            if (is_settle) g_settle_ms = (int)value;
+            else g_timeout_ms = (int)value;
+        }
         else if (!strcmp(argv[i], "--out") && i + 1 < argc) out = argv[++i];
         else if (!strcmp(argv[i], "--quiet")) g_quiet = 1;
         else if (!cmd) cmd = argv[i];
@@ -538,8 +573,16 @@ int main(int argc, char **argv) {
         fprintf(stderr,
             "[!] 0x%llX 超出 32 位。0x5C 帧的地址字段是 u32；\n"
             "    S1M2 的 Linux DRAM 在 0x4_0370_0000（34 位），本协议能否寻址需实测——\n"
-            "    先用 32 位窗口/别名地址试探，不要试图截断高位。\n", (unsigned long long)a1);
+            "    不能截断高位；没有经核实的地址语义时不要盲试窗口/别名。\n", (unsigned long long)a1);
         return 2;
+    }
+    if (!strcmp(cmd, "dump") && !have2) { fail("dump needs <addr> <len>"); return 2; }
+    if (!strcmp(cmd, "read") || !strcmp(cmd, "dump")) {
+        if (have3 || (!strcmp(cmd, "read") && have2)) {
+            fail("too many address/length arguments"); return 2;
+        }
+        uint64_t len = !strcmp(cmd, "read") ? BLOCK_DATA_LEN : a2;
+        if (validate_block_range(a1, len) != 0) return 2;
     }
 
     svc_t svc;
@@ -556,11 +599,9 @@ int main(int argc, char **argv) {
         if (!have3 || !have4) { fail("sweep needs <op> <sel> <first> <last>"); rc = 2; }
         else rc = cmd_sweep(&svc, (uint8_t)a1, (uint32_t)a2, (uint32_t)a3, (uint32_t)a4);
     }
-    else if (!strcmp(cmd, "read")) rc = cmd_read(&svc, (uint32_t)a1, out);
-    else if (!strcmp(cmd, "dump")) {
-        if (!have2) { fail("dump needs <addr> <len>"); rc = 2; }
-        else rc = cmd_dump(&svc, (uint32_t)a1, (uint32_t)a2, out);
-    } else { fail("unknown command"); rc = 2; }
+    else if (!strcmp(cmd, "read")) rc = cmd_read(&svc, a1, out);
+    else if (!strcmp(cmd, "dump")) rc = cmd_dump(&svc, a1, a2, out);
+    else { fail("unknown command"); rc = 2; }
 
     close_service(&svc);
     return rc == 0 ? 0 : 1;
