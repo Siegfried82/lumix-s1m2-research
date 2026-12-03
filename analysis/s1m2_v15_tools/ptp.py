@@ -1,6 +1,6 @@
 """ptp.py — S1M2 的 PTP 客户端（04DA:2382，WinUSB 后可用）。
 
-已实测（2026-11-23）：
+作者历史记录（2026-11-23；本次修复未重验设备）：
   iface class=0x06/0x01/0x01 (Still Image / PTP)，EP 0x01 bulk OUT / 0x81 bulk IN / 0x82 interrupt
   OpenSession  -> 12 00 00 00 03 00 01 20 01 00 00 00      (type=3 response, code=0x2001 OK)
   GetDeviceInfo-> 245 字节 data 容器 type=2 code=0x1001
@@ -8,25 +8,20 @@
 注意：读 0x82（event）超时会 wedge 端点，因此默认**不读** event；需要读时先 ResetPipe。
 
 用法：
-    python tools/ptp.py info
-    python tools/ptp.py probe                 # 依次试厂商 opcode，打印响应码
-    python tools/ptp.py cmd 0x9421 0x80000000 0x1000
+    python analysis/s1m2_v15_tools/ptp.py info
+    python analysis/s1m2_v15_tools/ptp.py probe                 # 仅查询设备信息及存储 ID
+    python analysis/s1m2_v15_tools/ptp.py cmd 0x1001
 """
+import argparse
 import ctypes
 import ctypes.wintypes as wt
 import struct
-import sys
 import time
-from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "vendor"))
-import s5svc as S                                    # noqa: E402
+from backend import load as load_backend
 
 PID = 0x2382
-S.VID, S.PID = 0x04DA, PID
-
-W = S.winusb
+S = W = QIS = QP = ABORT = RESET = None
 
 
 class USB_INTERFACE_DESCRIPTOR(ctypes.Structure):
@@ -42,16 +37,36 @@ class WINUSB_PIPE_INFORMATION(ctypes.Structure):
                 ("MaximumPacketSize", ctypes.c_ushort), ("Interval", ctypes.c_ubyte)]
 
 
-QIS = W.WinUsb_QueryInterfaceSettings
-QIS.argtypes = [ctypes.c_void_p, ctypes.c_ubyte, ctypes.POINTER(USB_INTERFACE_DESCRIPTOR)]
-QIS.restype = wt.BOOL
-QP = W.WinUsb_QueryPipe
-QP.argtypes = [ctypes.c_void_p, ctypes.c_ubyte, ctypes.c_ubyte, ctypes.POINTER(WINUSB_PIPE_INFORMATION)]
-QP.restype = wt.BOOL
-ABORT = W.WinUsb_AbortPipe
-ABORT.argtypes = [ctypes.c_void_p, ctypes.c_ubyte]
-RESET = W.WinUsb_ResetPipe
-RESET.argtypes = [ctypes.c_void_p, ctypes.c_ubyte]
+def initialize_backend(pid):
+    global S, W, QIS, QP, ABORT, RESET
+    S = load_backend()
+    S.VID, S.PID = 0x04DA, pid
+    S.EP_OUT, S.EP_IN = 0x01, 0x81
+    W = S.winusb
+    QIS = W.WinUsb_QueryInterfaceSettings
+    QIS.argtypes = [ctypes.c_void_p, ctypes.c_ubyte, ctypes.POINTER(USB_INTERFACE_DESCRIPTOR)]
+    QIS.restype = wt.BOOL
+    QP = W.WinUsb_QueryPipe
+    QP.argtypes = [ctypes.c_void_p, ctypes.c_ubyte, ctypes.c_ubyte, ctypes.POINTER(WINUSB_PIPE_INFORMATION)]
+    QP.restype = wt.BOOL
+    ABORT = W.WinUsb_AbortPipe
+    ABORT.argtypes = [ctypes.c_void_p, ctypes.c_ubyte]
+    ABORT.restype = wt.BOOL
+    RESET = W.WinUsb_ResetPipe
+    RESET.argtypes = [ctypes.c_void_p, ctypes.c_ubyte]
+    RESET.restype = wt.BOOL
+
+
+# These exact request shapes are the only ones exposed by the query clients.
+# Opening/closing sessions and USB host writes still change protocol state.
+QUERY_REQUESTS = {0x1001: {()}, 0x1002: {(1,)}, 0x1003: {()},
+                  0x1004: {()}, 0x9104: {()},
+                  0x9421: {(0x080000a2,), (0x080000a1,), (0,)}}
+
+
+def validate_request(code, params=()):
+    if tuple(params) not in QUERY_REQUESTS.get(code, set()):
+        raise ValueError(f"request {code:#06x} with parameters {tuple(params)} is outside the query allowlist")
 
 RESP_CODE = {
     0x2000: "Undefined", 0x2001: "OK", 0x2002: "GeneralError", 0x2003: "SessionNotOpen",
@@ -77,11 +92,12 @@ def reset_pipes(svc, eps=(0x01, 0x81, 0x82)):
 
 
 def open_dev(pid=PID):
-    S.PID = pid
+    initialize_backend(pid)
     svc = S.Service(settle=0.01)
     ifd = USB_INTERFACE_DESCRIPTOR()
     if not QIS(svc.usb, 0, ctypes.byref(ifd)):
-        raise SystemExit("QueryInterfaceSettings failed")
+        svc.close()
+        raise RuntimeError("QueryInterfaceSettings failed")
     pipes = []
     for i in range(ifd.bNumEndpoints):
         pi = WINUSB_PIPE_INFORMATION()
@@ -101,6 +117,7 @@ def open_dev(pid=PID):
 
 
 def cmd_container(code, tid, params=()):
+    validate_request(code, params)
     body = struct.pack("<HHI", 1, code, tid) + b"".join(struct.pack("<I", p) for p in params)
     return struct.pack("<I", len(body) + 4) + body
 
@@ -119,6 +136,8 @@ def parse(data):
 
 def exchange(svc, ep_out, ep_in, code, params=(), tid=1, extra=None, read_len=8192,
              read_event=False, verbose=True):
+    if extra is not None or read_event:
+        raise ValueError("data-out and event reads are not supported by this query client")
     frame = cmd_container(code, tid, params)
     buf = ctypes.create_string_buffer(frame, len(frame))
     wr = wt.ULONG(0)
@@ -157,8 +176,6 @@ def exchange(svc, ep_out, ep_in, code, params=(), tid=1, extra=None, read_len=81
                     print(f"      response code={c['code']:#06x} ({nm}) params={c['params'].hex()}")
             if c["type"] == "response":
                 break
-    if read_event and ep_ev if False else False:
-        pass
     return results
 
 
@@ -191,24 +208,13 @@ def cmd_info(a):
 
 
 def cmd_probe(a):
-    """逐个试厂商 opcode，看哪些被接受（0x2001）而不是 OperationNotSupported。"""
+    """Query device info and storage IDs, without sweeping vendor opcodes."""
     svc, ep_out, ep_in, ep_ev = open_dev()
     try:
         reset_pipes(svc, (ep_out, ep_in))
         print("\n[OpenSession]")
         exchange(svc, ep_out, ep_in, 0x1002, (1,), tid=1)
-        trials = [
-            (0x9421, (0x80000000,)),
-            (0x9421, (0x80000000, 0x1000)),
-            (0x9421, (0, 0x1000)),
-            (0x9420, (0x80000000,)),
-            (0x9422, (0x80000000,)),
-            (0x9430, ()),
-            (0x9431, ()),
-            (0x9432, ()),
-            (0x9001, (0,)),
-            (0x9002, (0,)),
-        ]
+        trials = [(0x1001, ()), (0x1004, ())]
         tid = 10
         for code, params in trials:
             print(f"\n--- {code:#06x} {list(params)}")
@@ -222,6 +228,9 @@ def cmd_probe(a):
 def cmd_one(a):
     code = int(a[0], 0)
     params = tuple(int(x, 0) for x in a[1:6])
+    validate_request(code, params)
+    if code == 0x9421:
+        raise ValueError("use dump9421.py for the streamed configuration response")
     svc, ep_out, ep_in, ep_ev = open_dev()
     try:
         reset_pipes(svc, (ep_out, ep_in))
@@ -232,20 +241,28 @@ def cmd_one(a):
         svc.close()
 
 
-def main():
-    if len(sys.argv) < 2:
-        print(__doc__)
-        return
-    act = sys.argv[1]
-    if act == "info":
-        cmd_info(None)
-    elif act == "probe":
-        cmd_probe(None)
-    elif act == "cmd":
-        cmd_one(sys.argv[2:])
-    else:
-        print(__doc__)
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("info")
+    sub.add_parser("probe", help="only GetDeviceInfo/GetStorageIDs; no vendor opcode sweep")
+    command = sub.add_parser("cmd", help="only exact allowlisted query requests")
+    command.add_argument("code")
+    command.add_argument("params", nargs="*", metavar="PARAM")
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "info":
+            cmd_info(None)
+        elif args.action == "probe":
+            cmd_probe(None)
+        else:
+            if len(args.params) > 5:
+                parser.error("PTP permits at most five parameters")
+            cmd_one([args.code, *args.params])
+    except (ValueError, RuntimeError, OSError) as exc:
+        parser.exit(1, f"ERROR: {exc}\n")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -1,111 +1,104 @@
-"""base_scan.py — 扫不同基址 + 固定低偏移，找"不是别名"的窗口。
+"""S1M2 service queries: explicit ping or bounded historical window dump.
 
-已知：
-  (0x0 | 0x8000) 与 (0x8400000 | 0x8000) 返回同一段数据 a7 00 99 05 ed 03 aa 00 …
-  → 0x8400000 是同一 192 KB 窗口的别名（高位被忽略或映射到同一段）
-  0xC0000000 被 err=22 干净拒绝（不崩）→ 固件有一张"允许基址表"
-
-本脚本对一批基址读 +0x8000，head 不同即新窗口；err=31/433 立即停。
+Only 0x5C is built. Window bounds are historical observations, not a proof of
+safety on another firmware/session. No automatic address sweep occurs.
 """
+import argparse
 import struct
 import sys
-import time
 from pathlib import Path
+from backend import load as load_backend
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "vendor"))
-import s5svc as S                                    # noqa: E402
-
-S.VID, S.PID = 0x04DA, 0x2370
-S.EP_OUT, S.EP_IN = 0x01, 0x81
-OUT = HERE.parent / "out" / "base_scan.log"
-
-KNOWN = "a7009905ed03aa00ae068100ad00f003"
-
-BASES = [
-    0x0000000, 0x8000000, 0x8200000, 0x8400000, 0x8600000, 0x8800000,
-    0x8A00000, 0x8C00000, 0x8E00000, 0x9000000, 0x9200000, 0x9400000,
-    0x9800000, 0x9C00000, 0xA000000, 0xB000000,
-    0x40000000, 0x48000000, 0x50000000, 0x58000000, 0x60000000, 0x68000000,
-    0xE0000000, 0x20000000, 0x30000000,
-]
-OFF = 0x8000
+BLOCK = 1024
+FRAME_SIZE = BLOCK + 6
+WINDOWS = {0x0000000: 0x30000, 0x8400000: 0x30000,
+           0x8000000: 0x40000, 0x8200000: 0x20000}
 
 
-def fr(a, b):
-    f = bytearray(1030)
-    f[0], f[1], f[2], f[3] = 1, 0, 0xFF, 0x5C
-    f[4:8] = struct.pack("<I", a & 0xFFFFFFFF)
-    f[8:12] = struct.pack("<I", b & 0xFFFFFFFF)
-    f[1028] = sum(f[1:-2]) & 0xFF
-    return bytes(f)
+def fr(start, end):
+    if not 0 <= start <= end <= 0xFFFFFFFF:
+        raise ValueError("start/end must be ordered u32 values")
+    if (start, end) != (0, 0) and (start % BLOCK or end - start != BLOCK):
+        raise ValueError("block request must be aligned and cover exactly 1024 bytes")
+    frame = bytearray(FRAME_SIZE)
+    frame[:4] = b"\x01\x00\xff\x5c"
+    struct.pack_into("<II", frame, 4, start, end)
+    frame[-2] = sum(frame[1:-2]) & 0xFF
+    return bytes(frame)
 
 
-def log(m):
-    print(m, flush=True)
-    try:
-        with open(OUT, "a", encoding="utf-8") as f:
-            f.write(m + "\n")
-    except Exception:
-        pass
+def payload(reply):
+    if (len(reply) != FRAME_SIZE or reply[:4] != b"\x01\x00\xff\x05"
+            or reply[-1] != 0 or reply[-2] != (sum(reply[1:-2]) & 0xFF)):
+        raise ValueError("invalid/incomplete 0x5C reply; no payload accepted")
+    return reply[4:4 + BLOCK]
 
 
-def main():
-    timeout = float(sys.argv[1]) if len(sys.argv) > 1 else 300
-    t0 = time.time(); svc = None
-    while time.time() - t0 < timeout:
+def validate_window(start, length):
+    if start < 0 or length <= 0 or start % BLOCK or length % BLOCK:
+        raise ValueError("window start and positive length must be 1024-byte aligned")
+    end = start + length
+    if end > 0xFFFFFFFF:
+        raise ValueError("exclusive end cannot be encoded as u32")
+    if not any(base <= start < end <= base + size for base, size in WINDOWS.items()):
+        raise ValueError("range lies outside the explicitly recorded S1M2 windows")
+    return end
+
+
+def open_service():
+    backend = load_backend()
+    backend.VID, backend.PID = 0x04DA, 0x2370
+    backend.EP_OUT, backend.EP_IN = 0x01, 0x81
+    backend.READ_OPCODES = frozenset({0x5C})
+    return backend.Service(settle=0.01)
+
+
+def dump_window(service, start, length, out):
+    end = validate_window(start, length)
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("xb") as stream:
         try:
-            svc = S.Service(settle=0.01); break
-        except SystemExit:
-            time.sleep(0.3)
-        except Exception:
-            time.sleep(0.3)
-    if svc is None:
-        print("timeout"); return
-    try:
-        log(f"\n===== {time.strftime('%H:%M:%S')} opened after {time.time()-t0:.0f}s =====")
-        r = None
-        for i in range(10):
-            try:
-                r = svc.exchange(fr(0, 0))
-                if r[:4] == b"\x01\x00\xff\x05":
-                    break
-            except Exception:
-                r = None
-            time.sleep(0.7)
-        if not r or r[:4] != b"\x01\x00\xff\x05":
-            log("自检失败"); return
-        log("自检通过")
+            for address in range(start, end, BLOCK):
+                stream.write(payload(service.exchange(fr(address, address + BLOCK))))
+        except BaseException:
+            stream.close()
+            out.unlink()
+            raise
+    return length
 
-        new = []
-        for b in BASES:
-            a = b | OFF
-            try:
-                rr = svc.exchange(fr(a, a + 1024))
-            except Exception as e:
-                msg = str(e)
-                log(f"  0x{a:08X} FAIL {msg}")
-                if "31" in msg or "433" in msg:
-                    log("  → 掉线，停止")
-                    break
-                time.sleep(0.1)
-                continue
-            if len(rr) < 1030 or rr[:4] != b"\x01\x00\xff\x05":
-                log(f"  0x{a:08X} BAD  {rr[:8].hex()}")
-                continue
-            head = rr[4:20].hex()
-            tag = "ALIAS" if head == KNOWN else ("ZERO" if head == "0" * 32 else "NEW!")
-            log(f"  0x{a:08X} {tag:<6} {head}")
-            if tag == "NEW!":
-                new.append((a, head))
-            time.sleep(0.03)
-        if new:
-            log(f"\n发现新窗口 {len(new)} 个: {[(hex(a), h) for a, h in new]}")
-        else:
-            log("\n没有发现新窗口（全部是别名/零）")
-    finally:
-        svc.close()
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "--window":
+        argv[0] = "window"
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    sub.add_parser("probe", help="one 0x5C ping; no address scan")
+    window = sub.add_parser("window", help="dump complete blocks within a recorded window")
+    window.add_argument("start", type=lambda s: int(s, 0))
+    window.add_argument("length", type=lambda s: int(s, 0))
+    window.add_argument("out", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "window":
+            validate_window(args.start, args.length)
+            if args.out.exists():
+                raise ValueError("refusing to overwrite an existing output")
+        service = open_service()
+        try:
+            if args.action == "probe":
+                payload(service.exchange(fr(0, 0)))
+                print("ping reply frame valid; payload is not a memory capture")
+            else:
+                length = dump_window(service, args.start, args.length, args.out)
+                print(f"Saved {length} bytes to {args.out}")
+        finally:
+            service.close()
+    except (ValueError, RuntimeError, OSError) as exc:
+        parser.exit(1, f"ERROR: {exc}\n")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

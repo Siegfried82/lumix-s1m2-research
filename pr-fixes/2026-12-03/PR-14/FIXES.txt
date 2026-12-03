@@ -1,0 +1,40 @@
+PR #14 修复记录 — 2026-12-03
+仓库：Siegfried82/lumix-s1m2-research
+原 PR：https://github.com/Siegfried82/lumix-s1m2-research/pull/14
+基线：8c16f24549f607c687044651993eecc233a8f5b6
+分支：codex/fix-pr-14-20261203
+
+修复
+1. 缺失的 s5svc 外部 transport 增加固定 commit、完整SHA-256及安装入口。
+   backend.py --install 只下载校验，--source 支持离线安装；均不导入代码或枚举设备。
+   加载前再次校验摘要，Windows检查和依赖导入延后到实际USB入口，帮助和容器分析不需要USB依赖。
+2. 服务CLI实现 probe/window，兼容 --window；取消默认大范围基址扫描。
+   仅构造0x5C，限制1KiB整块和历史窗口，严格检查完整回复、校验和及头。
+   不覆盖既有输出，失败删除本次部分输出；历史窗口不当作其他会话的安全保证。
+3. UPD对所有flags检查完整头、目录、声明长度、payload范围、重叠和支持范围。
+   flags3不能绕过结构验证，其明文/摘要语义始终未验证。
+   保留空项共享合法边界、目录顺序不同及payload间填充等合理输入。
+4. PTP限制精确opcode/参数组合；probe仅GetDeviceInfo/GetStorageIDs，
+   不再扫描未分类厂商命令，不允许0x9422等入口或data-out；0x9421完整导出走流式客户端。
+   会话与USB控制操作仍改变协议状态，不承诺零副作用。
+5. 额外发现并修正：原配置导出可将失败/空回复覆盖到旧文件。
+   现有输出在设备打开前拒绝；发送失败或短写立即退出；完整DATA code/TID、长度上限、
+   完整容器、成功响应及非空数据全部通过后才新建输出，不把部分数据伪装成成功捕获。
+6. README、主报告维护更正及dest/IV/填充假设说明同步修正。历史实机记录未重新认证。
+
+实际验证（全部设备调用由mock/拒绝陷阱替代）
+- python3 -m unittest discover -s analysis/s1m2_v15_tools -p 'test_*.py' -v
+  54/54通过，无跳过：24项容器、30项USB/依赖/CLI/捕获回归。
+- backend.py --install实际下载18433字节，与固定SHA-256一致，未导入该模块。
+  来源：LumiMod/Lumix_Tool@454e01aaf2ade65a262958fcf9dd9ce80da09b39/app/python/s5svc.py
+  SHA-256：f0c544d739624c2aab23bd5120911a0b9a9cc11de8b572e202aa03cbc1f90564
+- 真实S1m2_V15.bin：171867648字节，SHA-256
+  800537aadcfd9a828ecdb06ea9beb7443c2a74d0e77a384cc290ee27f4a8c054。
+  verify退出0：62项结构、CRC32 0xbf88fcae和13项flags2摘要通过；49项flags3均N/A。
+- python3 evidence/verify_public.py：9038项归档、合成dump及3项PTP解析通过。
+  修改路径不在旧清单中；未删除或排除原校验项。
+
+限制
+没有设备通信、固件执行、设备写入或刷写。Windows/WinUSB及真实USB未测试。
+历史更新、PTP、三窗口未独立复验；未恢复flags3明文、密钥、机内认证消费者或真实加载映射。
+这些修复改善工具可复现性和输入/输出完整性，不证明设备功能或请求安全。

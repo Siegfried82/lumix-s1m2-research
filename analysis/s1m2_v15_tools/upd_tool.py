@@ -21,22 +21,24 @@ Layout
          +0x00  "panasonic\\0..." 16 bytes
          +0x20  64 bytes opaque (signature / MAC candidate, no local 2nd preimage found)
 0x2A0  inner header 0x4C bytes: duplicate of the outer header, truncated
-         +0x40  u32 first directory relative offset (0x1800)
+         +0x40  u32 first payload relative offset (0x1800 in V1.5)
          +0x44  u32 sum of component sizes (0x0A3E6400)
          +0x48  u32 component count (62)
 0x2EC  directory: count * 92 bytes
          +0x00  name[12]
          +0x0C  u32 rel_offset   (absolute = rel_offset + 0x200)
          +0x10  u32 size
-         +0x14  u32 destination  (flat flash offset; contiguous cover of full image)
+         +0x14  u32 destination_raw (address-space/flash semantics unverified)
          +0x18  u32 flags        (2 = stored plaintext, 3 = protected/encoded)
-         +0x1C  SHA-256[32] of the *plaintext* component
-         +0x3C  IV/nonce[16]     (zero for flags=2, random per build for flags=3)
+         +0x1C  candidate SHA-256[32]; flags=3 plaintext semantics unverified
+         +0x3C  opaque[16]      (IV/nonce is a candidate interpretation)
          +0x4C  reserved[16]     (zero in all observed entries)
        ((sic) field offsets inside the entry: hash at +0x1C, iv at +0x3C, tail at +0x4C)
 0x1934  payload area, first component at 0x1A00
 EOF
 """
+from __future__ import annotations
+
 import argparse, csv, hashlib, json, math, struct, sys, zlib, collections
 from pathlib import Path
 
@@ -60,10 +62,35 @@ def entropy(b):
 
 
 def parse(path):
+    """Parse the observed UPD-v2 layout and reject inconsistent stored-byte ranges.
+
+    This validates structure for every entry, including flags=3. It does not
+    authenticate the package, decode protected bytes, or establish addresses.
+    """
     data = Path(path).read_bytes()
+    if len(data) < DIR_OFF:
+        raise ValueError("truncated UPD headers")
     if data[:4] != MAGIC:
-        raise SystemExit("not a UPD container: %r" % data[:4])
+        raise ValueError("not a UPD container: %r" % data[:4])
+    if data[INNER_OFF:INNER_OFF + 4] != MAGIC:
+        raise ValueError("invalid inner UPD magic")
+    body_size = len(data) - HEADER_BASE
+    for label, base in (("outer", 0), ("inner", INNER_OFF)):
+        for offset in (0x04, 0x08, 0x38):
+            if struct.unpack_from("<I", data, base + offset)[0] != HEADER_BASE:
+                raise ValueError(f"unsupported {label} header field +0x{offset:02x}")
+        if struct.unpack_from("<I", data, base + 0x34)[0] != 3:
+            raise ValueError(f"unsupported {label} UPD selector")
+        if struct.unpack_from("<I", data, base + SIZE_OFF)[0] != body_size:
+            raise ValueError(f"{label} body size differs from file length")
     count = struct.unpack_from("<I", data, COUNT_OFF)[0]
+    if not count or count > (len(data) - DIR_OFF) // ENTRY_SIZE:
+        raise ValueError("empty or truncated UPD directory")
+    directory_end = DIR_OFF + count * ENTRY_SIZE
+    first_rel, declared_total = struct.unpack_from("<2I", data, INNER_OFF + 0x40)
+    first_payload = HEADER_BASE + first_rel
+    if not directory_end <= first_payload <= len(data):
+        raise ValueError("first payload offset overlaps directory or exceeds EOF")
     entries = []
     for i in range(count):
         p = DIR_OFF + i * ENTRY_SIZE
@@ -73,10 +100,24 @@ def parse(path):
         iv = data[p + 60:p + 76]
         tail = data[p + 76:p + 92]
         abs_off = rel + HEADER_BASE
-        blob = data[abs_off:abs_off + size] if size else b""
+        if flags not in (2, 3):
+            raise ValueError(f"entry {i}: unsupported flags {flags}")
+        # Empty entries may share a payload boundary. They still need a valid
+        # offset; they must not make a truncated or directory range look valid.
+        if not first_payload <= abs_off <= len(data) or size > len(data) - abs_off:
+            raise ValueError(f"entry {i}: payload range overlaps directory or exceeds EOF")
+        blob = data[abs_off:abs_off + size]
         entries.append(dict(index=i, name=name, rel=rel, abs=abs_off, size=size,
                             dest=dest, flags=flags, hash=stored.hex(), iv=iv.hex(),
                             tail=tail.hex(), blob=blob))
+    if sum(e["size"] for e in entries) != declared_total:
+        raise ValueError("inner component-size total differs from directory")
+    nonempty = sorted((e for e in entries if e["size"]), key=lambda e: e["abs"])
+    if nonempty and nonempty[0]["abs"] != first_payload:
+        raise ValueError("inner first payload offset differs from directory")
+    for left, right in zip(nonempty, nonempty[1:]):
+        if left["abs"] + left["size"] > right["abs"]:
+            raise ValueError(f"payload ranges overlap: entries {left['index']} and {right['index']}")
     return data, entries
 
 
@@ -109,7 +150,7 @@ def cmd_info(args):
     print(f"security tag   : {data[0x200:0x210].split(bytes([0]))[0].decode('ascii','replace')} "
           f"sig={data[SIG_OFF:SIG_OFF + SIG_LEN].hex()}")
     print(f"components     : {len(entries)}")
-    print(f"{'idx':>3} {'name':<14} {'rel':>10} {'size':>10} {'dest':>10} {'fl':>2} {'ent':>6} {'plaintext':<10} {'sha256(plaintext)'}")
+    print(f"{'idx':>3} {'name':<14} {'rel':>10} {'size':>10} {'dest':>10} {'fl':>2} {'ent':>6} {'fill-match':<10} {'directory sha256 (semantics depend on flags)'}")
     tot = 0
     for e in entries:
         tot += e["size"]
@@ -123,6 +164,7 @@ def cmd_info(args):
 def cmd_verify(args):
     data, entries = parse(args.input)
     ok = True
+    print(f"[OK] structure and stored-byte ranges: {len(entries)} entries")
     crc_stored = struct.unpack_from("<I", data, CRC_OFF)[0]
     crc_calc = zlib.crc32(data[HEADER_BASE:]) & 0xFFFFFFFF
     print(f"[{'OK' if crc_stored == crc_calc else 'FAIL'}] outer crc32 0x{crc_stored:08x}")
@@ -130,12 +172,15 @@ def cmd_verify(args):
     for e in entries:
         calc = hashlib.sha256(e["blob"]).hexdigest()
         good = calc == e["hash"]
-        if e["flags"] == 2 or e["size"] == 0 or not good:
-            print(f"[{'OK' if good else 'N/A' if e['flags'] == 3 else 'FAIL'}] {e['index']:02d} {e['name']:<14} "
-                  f"flags={e['flags']} sha256(stored) {'match' if good else 'store=ciphertext-hash-of-plaintext'}")
-        if e["flags"] != 3:
+        if e["flags"] == 3:
+            print(f"[N/A] {e['index']:02d} {e['name']:<14} flags=3 "
+                  f"raw-digest-match={good}; plaintext/digest semantics not verified")
+        else:
+            print(f"[{'OK' if good else 'FAIL'}] {e['index']:02d} {e['name']:<14} "
+                  f"flags=2 sha256(stored-bytes) {'match' if good else 'mismatch'}")
             ok &= good
-    print("RESULT:", "package is internally consistent for a flags-aware updater" if ok else "INCONSISTENT")
+    print("RESULT:", "structure, CRC32 and flags=2 stored-byte digests PASS" if ok else "INCONSISTENT")
+    print("NOT VERIFIED: flags=3 plaintext/digest semantics, package authentication and device acceptance")
     return 0 if ok else 1
 
 
@@ -168,7 +213,7 @@ def cmd_extract(args):
 
 
 def cmd_keystream(args):
-    """Recover the encoded-stream (keystream) of a component whose plaintext is a fill."""
+    """Compute a candidate XOR stream under the unverified fill-plaintext assumption."""
     data, entries = parse(args.input)
     e = entries[args.index]
     kind = known_plaintext_kind(e)
@@ -179,7 +224,7 @@ def cmd_keystream(args):
     out = Path(args.out)
     out.write_bytes(ks)
     print(f"[+] {e['name']} flags={e['flags']} size={e['size']} plaintext={kind}")
-    print(f"[+] recovered {len(ks):,} bytes of keystream -> {out}")
+    print(f"[+] candidate XOR stream ({len(ks):,} bytes, fill assumption unverified) -> {out}")
     print(f"    first block: {ks[:16].hex()}")
     if args.apply is not None:
         t = entries[args.apply]
@@ -234,7 +279,7 @@ def cmd_patch(args):
 
 
 def cmd_flat(args):
-    """Assemble a flat flash image from the components that are stored in plaintext."""
+    """Assemble an experimental dest-field view; physical address mapping is unverified."""
     data, entries = parse(args.input)
     end = max(e["dest"] + e["size"] for e in entries)
     img = bytearray(b"\x00" * end)
@@ -246,7 +291,7 @@ def cmd_flat(args):
             holes.append((e["index"], e["name"], e["dest"], e["size"]))
     out = Path(args.out)
     out.write_bytes(bytes(img))
-    print(f"[+] flat image {end:,} bytes -> {out}")
+    print(f"[+] dest-field view {end:,} bytes (not a verified flash image) -> {out}")
     print(f"[!] {len(holes)} components left as zero holes (protected or empty):")
     for h in holes:
         print(f"    [{h[0]:02d}] {h[1]:<14} dest=0x{h[2]:08x} size={h[3]}")
