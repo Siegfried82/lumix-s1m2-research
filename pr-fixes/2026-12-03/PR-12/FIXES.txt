@@ -1,0 +1,57 @@
+PR #12 验证入口修复 — 2026-12-03
+
+仓库：Siegfried82/lumix-s1m2-research
+原 PR：https://github.com/Siegfried82/lumix-s1m2-research/pull/12
+修复基线：0e9e45c54a6cadf9095a612fe03d34839ef638ff
+分支：codex/fix-pr-12-20261203
+
+修复范围
+
+1. verify_delivery.py 不再把清单行顺序视为文件集身份。
+   文件发现显式按 POSIX 相对路径字符串排序，校验先拒绝重复清单路径，
+   再核对完整路径集合，最后仍逐项检查目录边界、文件大小及 SHA-256。
+   旧 Windows 排序的清单可以在 POSIX 上通过；缺失、额外或篡改文件仍拒绝。
+
+2. 同步 evidence/FILE_MANIFEST.csv 中 README.md 的 public_sha256，
+   使用 PR 已有 README 的实际完整摘要：
+   a89929736ccf2938dd33d48e769f030fc6537a0da1359ce2a7fd29a77a546143。
+   没有修改 README 正文或原始来源摘要字段，也没有删除归档校验项。
+
+3. 增加 test_verify_delivery.py 的 9 项离线回归测试：
+   Windows 排序、任意行顺序、重复条目、缺失文件、额外文件、同大小篡改、
+   大小变化、非规范相对路径、指向目录外的符号链接。
+   delivery_manifest.json 保留原 41 项，更新验证器的实际大小和摘要，
+   并新增回归测试项；现在完整核验 42 项。
+
+实际执行结果（macOS，Python 3.9；均限离线）
+
+修复前，精确原 PR HEAD 上：
+  python3 analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py
+  退出 1：ValueError: Delivery file set differs
+
+  python3 evidence/verify_public.py
+  退出 1：Archive mismatch: README.md
+
+修复后：
+  python3 -m unittest discover -s analysis/s5m2_full_corpus_audit_20261014 -p 'test_*.py' -v
+  退出 0：37 项通过，无跳过（原 28 项 + 新增 9 项）。
+  原有重复 ZIP 成员负向测试会输出 UserWarning，测试仍通过。
+
+  python3 analysis/s5m2_full_corpus_audit_20261014/verify_delivery.py
+  退出 0：{"delivery_files_verified": 42, "all_exact": true}
+
+  python3 evidence/verify_public.py
+  退出 0：8963 份既有归档 SHA-256 全匹配；
+  合成 dump 解析检查、3 项既有 PTP 采样解析测试通过。
+
+  git diff --check
+  退出 0。
+
+保留限制
+
+此次修复仅恢复公开资料的离线可验证性，不产生新的 S1M2 固件或实机结论。
+未取得十份原始 BIN 及全部本机 ZIP/旧成果树，未重跑原完整 corpus、
+14 组真实字节差分或四方差分；公开派生 JSON 和历史执行日志保持原字节。
+Windows 路径顺序通过 PureWindowsPath 合成回归覆盖，未在 Windows 主机实跑。
+没有设备通信、固件执行、设置写入或刷写；没有恢复明文、密钥或新功能。
+本文件记录本地修复与测试，是否推送或合并由主线程另行处理。
